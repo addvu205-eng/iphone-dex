@@ -1,50 +1,39 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Nguyên tắc dự án iPhone DeX
 
-## Core Principles
+## Nguyên tắc cốt lõi
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### I. Mỗi thay đổi một commit (bắt buộc, từ AGENTS.md)
+Mỗi thay đổi có đúng một commit git tương ứng, để theo dõi và khôi phục được.
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+### II. Test đi cùng thay đổi (bắt buộc, từ AGENTS.md)
+Mỗi thay đổi phải viết hoặc cập nhật test liên quan. Chỉ giao cho người dùng khi mọi test đều đạt.
+Phần chỉ kiểm tra được trên thiết bị thật phải nằm trong danh sách kiểm tra tay và báo rõ là chưa test tự động.
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### III. Giải pháp nhỏ nhất mà đủ (Ponytail)
+Ưu tiên API có sẵn của iOS. Không thêm thư viện ngoài, lớp trừu tượng, tùy chọn hay code "để dành" khi chưa có yêu cầu.
+Không cắt: kiểm tra dữ liệu từ trang web, xử lý lỗi chống mất dữ liệu, bảo mật, trợ năng.
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+### IV. Chứng minh rủi ro trước
+Giai đoạn 0 phải đạt trên iPhone 15 thật trước khi làm các giai đoạn sau.
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### V. Riêng tư
+Không thu thập dữ liệu, không ghi log phím gõ hay địa chỉ trang.
+Repo là public: không commit Apple ID, chứng chỉ, file ký hay dữ liệu cá nhân.
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+## Ràng buộc kỹ thuật
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+- iPhone, iOS 27 trở lên, Swift, chỉ dùng API công khai.
+- Người phát triển không có Mac: mọi build và test iOS chạy trên GitHub Actions.
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+## Quy trình
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+- Đồ thị `graphify-out/` được hỏi trước khi tìm file, và cập nhật sau mỗi đợt ghép code.
+- Mỗi agent chỉ sửa file thuộc phần của mình. Sửa giao diện chung phải qua agent điều phối.
+- Đẩy lên GitHub chỉ khi người dùng đồng ý.
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+## Quản trị
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+`AGENTS.md` là nguồn gốc của nguyên tắc I và II; nếu mâu thuẫn thì `AGENTS.md` thắng.
+Sửa tài liệu này cần người dùng đồng ý và tăng số phiên bản.
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+**Version**: 1.0.0 | **Ratified**: 2026-12-27 | **Last Amended**: 2026-12-27
