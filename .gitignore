@@ -1,3 +1,5 @@
 graphify-out/
 # bản sao của skill spec-kit cài chung trên máy
 .claude/
+__pycache__/
+*.pyc
