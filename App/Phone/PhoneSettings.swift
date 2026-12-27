@@ -113,8 +113,8 @@ final class PhoneSettings: UITableViewController {
         NSLayoutConstraint.activate([
             row.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 12),
             row.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -12),
-            row.leadingAnchor.constraint(equalTo: cell.contentView.leadingAnchor, constant: 16),
-            row.trailingAnchor.constraint(equalTo: cell.contentView.trailingAnchor, constant: -16),
+            row.leadingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.leadingAnchor),
+            row.trailingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.trailingAnchor),
             row.heightAnchor.constraint(equalToConstant: 60),
         ])
         return cell

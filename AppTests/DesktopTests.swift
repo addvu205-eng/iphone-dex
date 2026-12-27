@@ -184,7 +184,7 @@ extension AppTests {
 
     /// Màn 14 inch 16:10, 27 inch 2K và 34 inch siêu rộng; ảnh để người xem.
     @Test func desktopVuaCacCoManHinh() async throws {
-        for (width, height, scale, name) in [(1920.0, 1200.0, 1.2, "20-man-14-inch"), (2560, 1440, 0.85, "21-man-27-inch"), (3440, 1440, 0.85, "22-man-34-sieu-rong")] {
+        for (width, height, scale, name) in [(1920.0, 1200.0, 1.2, "20-man-14-inch"), (2560, 1440, 0.85, "21-man-27-inch"), (2560, 1080, 0.85, "22-man-34-sieu-rong"), (3440, 1440, 0.85, "23-man-34-sieu-rong-2k")] {
             let ban = try Ban(size: CGSize(width: width, height: height))
             defer { ban.dong() }
             ban.desktop.open(.settings)
