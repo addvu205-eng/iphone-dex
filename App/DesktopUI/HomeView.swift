@@ -1,3 +1,4 @@
+import DesktopCore
 import UIKit
 
 /// Lớp ngay trên hình nền: lịch tháng và các thư mục hay dùng. Nằm dưới mọi cửa sổ.

@@ -3,7 +3,8 @@ import UIKit
 
 /// Trang ghim trên Dock. Chỉ dùng SF Symbol hoặc chữ cái, không dùng logo.
 struct PinnedSite {
-    var name: String, url: String, colors: (UInt32, UInt32), symbol: String?
+    var name: String, url: String, colors: (UInt32, UInt32)
+    var symbol: String?
     @MainActor func tile() -> TileView { TileView(symbol: symbol, letter: symbol == nil ? String(name.prefix(1)) : nil, colors: colors) }
     var host: String { URL(string: url)?.host() ?? "" }
     @MainActor static let all = [

@@ -77,6 +77,51 @@ extension AppTests {
         #expect(find(UITextView.self, in: trang.ban.desktop.keyboard)?.text == "")
     }
 
+    /// Bảng đe dọa M1, M2, M3, M10 ở `areas/kiem-thu-bao-mat.md`.
+    @Test func trangKhongDocTromVaKhongChenDuocMa() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        #expect(try await trang.js("!!(window.webkit?.messageHandlers?.dexFocus) || typeof dex !== 'undefined'") as? Bool == false)
+        let bad = "');alert(1)//\\\"`${1}"
+        try await trang.nhap(100, 75)
+        try await waitUntil { trang.web.target?.kind == .text }
+        try await trang.go(bad)
+        #expect(try await trang.js("document.getElementById('o').value") as? String == bad)
+        // Gõ trong khung nhúng thì trang chứa nó không thấy phím nào
+        try await trang.nhap(10 + (15 + 70) * 0.5, 360 + (15 + 95) * 0.5)
+        try await waitUntil { trang.web.target?.kind == .text && trang.web.target?.host != "mau.test" }
+        _ = try await trang.js("ghi.length = 0; addEventListener('keydown', () => ghi.push('trộm'), true); 0")
+        try await trang.go("bí mật")
+        #expect(try await trang.ghi() == [])
+        // Trang bấm "Hiện mật khẩu" thì app vẫn che
+        try await trang.nhap(400, 75)
+        try await waitUntil { trang.web.target?.kind == .password }
+        _ = try await trang.js("document.getElementById('mk').type = 'text'; 0")
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(trang.web.target?.kind == .password)
+    }
+
+    /// M9: rê chuột không mở được cửa sổ, một cú nhấp chỉ mở một.
+    @Test func chiCuNhapMoiMoDuocCuaSo() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        _ = try await trang.js("""
+            const nut = document.getElementById('nut')
+            nut.onmouseenter = () => { window.open('about:blank') }
+            nut.onclick = () => { for (let i = 0; i < 3; i++) window.open('about:blank') }
+            0
+            """)
+        trang.ban.di(trang.cho(70, 30))
+        try await waitUntil { try await trang.js("ghi.some(x => x.startsWith('mouseenter'))") as? Bool == true }
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(WebTab.liveCount == 1)
+        trang.ban.desktop.send(.down(.left))
+        trang.ban.desktop.send(.up(.left))
+        try await waitUntil { WebTab.liveCount > 1 }
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(WebTab.liveCount == 2)
+    }
+
     @Test func khungNhungCuonVaDanhSach() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }

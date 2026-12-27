@@ -154,6 +154,10 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
             onNotice?(Self.tooMany)
             return nil
         }
+        guard mayOpenWindow() else {
+            onNotice?("Đã chặn \(host ?? "trang") tự mở cửa sổ mới.")
+            return nil
+        }
         if action.navigationType == .linkActivated, action.request.url?.host() != nil {
             onOpen?(action.request, nil)
             return nil
@@ -161,6 +165,14 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         let popup = WebTab(configuration: configuration)
         onOpen?(nil, popup)
         return popup.webView
+    }
+
+    /// WebKit coi mọi lệnh của app là thao tác của người dùng, kể cả rê chuột. Nên trên màn hình rời,
+    /// mỗi cú nhấp hoặc phím chỉ được mở một cửa sổ. Trên iPhone chạm thật thì WebKit tự lo.
+    private func mayOpenWindow() -> Bool {
+        if webView.window === Session.phone?.view.window { return true }
+        defer { windowGesture = .distantPast }
+        return Date().timeIntervalSince(windowGesture) < 5
     }
 
     func webViewDidClose(_ webView: WKWebView) { onClose?() }
@@ -292,7 +304,8 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Khung nhận phím, là khung vừa nhấp hoặc khung có ô đang nhập.
     private var focus: Spot?
     private var path: [Hop] = []
-    private var lastGesture = Date.distantPast
+    private var lastGesture = Date.distantPast { didSet { windowGesture = lastGesture } }
+    private var windowGesture = Date.distantPast
 
     private func enqueue(_ job: Job) {
         guard !isClosed else { return }
@@ -348,7 +361,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     // MARK: Chuột
 
     func pointer(_ event: PointerEvent) {
-        if event.phase != .move { lastGesture = Date() }
+        if event.phase == .down || event.phase == .up { lastGesture = Date() }
         enqueue(.pointer(event))
     }
     func scroll(by delta: CGPoint, at point: CGPoint, _ modifiers: KeyModifiers = []) { enqueue(.wheel(delta, at: point, modifiers)) }
