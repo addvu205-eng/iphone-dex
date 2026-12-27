@@ -96,6 +96,12 @@ Màn hình ngoài không nhận chạm, nên app tự xử lý:
 - `GCMouse` cho độ dịch chuyển, nút và cuộn. `GCKeyboard` hoặc `pressesBegan` cho phím.
 - Theo mô tả của app PXS, chuột cần bật AssistiveTouch một lần. Phải kiểm tra trên máy thật.
 
+### Đăng nhập Google (bắt buộc, chưa chắc làm được)
+- Google chặn đăng nhập OAuth trong trình duyệt nhúng và nêu tên WKWebView. Chưa rõ chính sách này áp dụng thế nào với app là trình duyệt đầy đủ; phải thử trên máy thật.
+- Thử theo thứ tự: (1) WKWebView với chế độ desktop và kho cookie lưu lâu dài; (2) khai báo app là trình duyệt tương thích Safari qua API công khai `applicationNameForUserAgent`. Không giả danh Chrome hay sản phẩm khác, vì trái chính sách Google và có thể khiến tài khoản bị cảnh báo.
+- Passkey trong WKWebView cần quyền Apple cấp riêng, nên dùng mật khẩu và xác minh 2 bước.
+- Nếu cả hai cách bị chặn: dừng và hỏi người dùng. Lựa chọn khi đó là mở dịch vụ Google trên màn hình iPhone bằng SFSafariViewController, hoặc hướng B (dùng trình duyệt của PC từ xa).
+
 ### Dữ liệu và lỗi
 - Ghi chú là file `.txt` trong thư mục Documents, lưu ngay khi sửa, ghi kiểu nguyên tử. Bố cục là một file JSON, hỏng thì mở desktop trống và không đụng tới ghi chú.
 - Trang web bị hệ thống tắt vì thiếu bộ nhớ: hiện nút tải lại trong cửa sổ.
@@ -121,7 +127,7 @@ Màn hình ngoài không nhận chạm, nên app tự xử lý:
 
 | # | Làm gì | Đạt khi |
 |---|---|---|
-| 0 | Thử nghiệm: desktop trống, con trỏ, một trang web, touchpad | Trên iPhone 15: hiện đúng màn hình rời, con trỏ mượt; nhấp, cuộn, gõ được trên Google, YouTube, Wikipedia |
+| 0 | Thử nghiệm: desktop trống, con trỏ, một trang web, touchpad | Trên iPhone 15: hiện đúng màn hình rời, con trỏ mượt; nhấp, cuộn, gõ được trên Google, YouTube, Wikipedia; đăng nhập được tài khoản Google |
 | 1 | Cửa sổ và taskbar | Kéo, đổi cỡ, thu nhỏ, phóng to, bám cạnh; rút cáp cắm lại không mất cửa sổ |
 | 2 | Nhập liệu đầy đủ | Cử chỉ touchpad, gõ tiếng Việt, chuột và bàn phím Bluetooth |
 | 3 | Ứng dụng | Trình duyệt nhiều tab, File, Ghi chú, xem PDF/ảnh/video |
@@ -137,6 +143,7 @@ Mỗi giai đoạn sau có kế hoạch riêng, viết khi giai đoạn trước
 | iPhone 15 cho app vẽ riêng lên màn hình rời qua API iOS 27 | Giai đoạn 0 |
 | Sự kiện do script tạo đủ dùng trên các trang phổ biến | Giai đoạn 0 |
 | Video phát được khi nhấp bằng script | Giai đoạn 0 |
+| Đăng nhập tài khoản Google trong app | Giai đoạn 0 |
 | `.ipa` không ký từ `xcode-27` cài được qua Sideloadly | Giai đoạn 0 |
 | `GCMouse` hoạt động trên iPhone khi đang nối màn hình | Giai đoạn 2 |
 

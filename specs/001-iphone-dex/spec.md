@@ -26,6 +26,7 @@ Người dùng cắm iPhone vào màn hình rời. Màn hình rời hiện deskt
 4. **Given** đã nhấp vào ô tìm kiếm, **When** gõ "thời tiết hà nội", **Then** ô hiện đúng chữ có dấu.
 5. **Given** trang không nhận con trỏ, **When** chọn "Mở trên iPhone", **Then** trang đó hiện trên iPhone để chạm trực tiếp, và khi xong trở lại desktop với trạng thái giữ nguyên.
 6. **Given** chưa cắm màn hình, **When** mở app, **Then** iPhone hiện hướng dẫn kết nối.
+7. **Given** người dùng có tài khoản Google, **When** đăng nhập trong trình duyệt của desktop, **Then** Gmail và YouTube mở đúng tài khoản, và vẫn còn đăng nhập sau khi tắt hẳn rồi mở lại app.
 
 ---
 
@@ -115,6 +116,7 @@ Người dùng chọn hình nền, chế độ sáng/tối, và desktop nhớ b�
 - **FR-007**: PHẢI có "Mở trên iPhone" cho trang không nhận con trỏ, giữ nguyên trạng thái trang.
 - **FR-008**: iPhone PHẢI không tự khóa khi đang nối màn hình rời, và trở lại bình thường khi ngắt.
 - **FR-009**: Khi chưa nối màn hình, app PHẢI hiện hướng dẫn kết nối.
+- **FR-022**: Người dùng PHẢI đăng nhập được tài khoản Google và giữ được đăng nhập giữa các lần mở app. Người dùng yêu cầu ngày 2026-12-27; đây là điều kiện đi tiếp của giai đoạn 0.
 
 **US2**
 - **FR-010**: Cửa sổ PHẢI kéo, đổi cỡ, thu nhỏ, phóng to, đóng và bám cạnh được.
@@ -155,6 +157,7 @@ Người dùng chọn hình nền, chế độ sáng/tối, và desktop nhớ b�
 - **SC-004**: Rút và cắm lại 10 lần không mất cửa sổ hay ghi chú nào.
 - **SC-005**: Dùng 30 phút với 4 cửa sổ, app không bị tắt.
 - **SC-006**: Người dùng tự hoàn thành bài thử của US1 trong 5 phút, chỉ với hướng dẫn trong app.
+- **SC-007**: Đăng nhập Google thành công bằng mật khẩu và xác minh 2 bước, vẫn còn đăng nhập sau 24 giờ và sau khi cài lại chữ ký.
 
 ## Assumptions
 
