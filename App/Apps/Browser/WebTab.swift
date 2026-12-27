@@ -40,7 +40,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var isClosed = false
 
     /// Lần tải do app gọi, gồm cả các chuyển hướng của nó.
-    private var isAppLoad = false
+    var isAppLoad = false
     private var observers: [NSKeyValueObservation] = []
 
     init(configuration: WKWebViewConfiguration? = nil) {

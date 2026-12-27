@@ -10,6 +10,7 @@ final class FilesView: UIView, WindowContent {
 
     private let side = UIView(), grid = UIScrollView(), heading = UILabel(), empty = MessageView()
     private let up = DexButton("chevron.left", name: "Thư mục cha", size: 16)
+    private lazy var tools = PillView([up])
     private let places: [(url: URL, button: DexButton)] = [
         (Documents.root, DexButton("internaldrive", "Trên iPhone", name: "Trên iPhone", size: 13, style: .row)),
         (Documents.downloads, DexButton("arrow.down.circle", "Tải về", name: "Tải về", size: 13, style: .row)),
@@ -24,7 +25,7 @@ final class FilesView: UIView, WindowContent {
         side.backgroundColor = .deskSidebar
         grid.contentInsetAdjustmentBehavior = .never
         heading.textColor = .deskText
-        [side, grid, empty, heading, up].forEach(addSubview)
+        [side, grid, empty, heading, tools].forEach(addSubview)
         for place in places {
             side.addSubview(place.button)
             place.button.action = { [weak self] in self?.open(place.url) }
@@ -173,10 +174,10 @@ final class FilesView: UIView, WindowContent {
         side.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
         for (i, place) in places.enumerated() { place.button.frame = CGRect(x: 10.u, y: 56.u + CGFloat(i) * 34.u, width: width - 20.u, height: 32.u) }
         add.frame = CGRect(x: 10.u, y: bounds.height - 44.u, width: width - 20.u, height: 32.u)
-        up.frame = CGRect(x: width + 10.u, y: 8.u, width: 36.u, height: 36.u)
+        tools.frame = CGRect(x: width + 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
         heading.text = title
         heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
-        heading.frame = CGRect(x: width + 54.u, y: 0, width: max(0, bounds.width - width - 70.u), height: barHeight)
+        heading.frame = CGRect(x: width + 60.u, y: 0, width: max(0, bounds.width - width - 76.u), height: barHeight)
         grid.frame = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
         empty.frame = grid.frame
         for (i, item) in items.enumerated() {
@@ -203,15 +204,14 @@ final class FilesView: UIView, WindowContent {
             icon.contentMode = .scaleAspectFit
             icon.clipsToBounds = true
             let name = switch FileName.kind(of: url.lastPathComponent) {
-            case _ where url.hasDirectoryPath: "folder.fill"
             case .pdf: "doc.richtext"
             case .image: "photo"
             case .video: "play.rectangle"
             case .text: "note.text"
             case .unsupported: "doc"
             }
-            icon.image = symbol(name, url.hasDirectoryPath ? 50 : 42, .light)
-            icon.tintColor = url.hasDirectoryPath ? UIColor(hex: 0x45aef5) : .deskSecondary
+            icon.image = url.hasDirectoryPath ? folderImage(url, width: 80.u) : symbol(name, 42, .light)
+            icon.tintColor = .deskSecondary
             addSubview(icon)
             addSubview(label)
             guard !url.hasDirectoryPath else { return }
@@ -228,7 +228,7 @@ final class FilesView: UIView, WindowContent {
         override func layoutSubviews() {
             super.layoutSubviews()
             round(10.u)
-            icon.frame = CGRect(x: 18.u, y: 8.u, width: bounds.width - 36.u, height: 64.u)
+            icon.frame = CGRect(x: 16.u, y: 8.u, width: bounds.width - 32.u, height: 64.u)
             label.frame = CGRect(x: 4.u, y: 76.u, width: bounds.width - 8.u, height: 34.u)
         }
     }

@@ -50,6 +50,7 @@ import WebKit
     }
 
     func di(_ point: CGPoint) {
+        window.layoutIfNeeded()
         for _ in 0..<3 {
             let now = desktop.state.cursor, gain = 0.85 * desktop.state.sensitivity * desktop.state.unit
             desktop.send(.move(delta: CGPoint(x: (point.x - now.x) / gain, y: (point.y - now.y) / gain), dt: 1000))
@@ -68,7 +69,11 @@ import WebKit
         nhap(view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: desktop.view), button, lan: lan)
     }
 
-    func nut(_ name: String) throws -> DexControl { try #require(find(DexControl.self, in: desktop.view) { $0.accessibilityLabel == name && !$0.isHidden }) }
+    func nut(_ name: String) throws -> DexControl {
+        // Thanh menu và Dock vừa dựng lại thì chưa có khung
+        window.layoutIfNeeded()
+        return try #require(find(DexControl.self, in: desktop.view) { $0.accessibilityLabel == name && !$0.isHidden })
+    }
 
     func keo(_ from: CGPoint, _ to: CGPoint) {
         di(from)
@@ -88,7 +93,8 @@ import WebKit
         }
     }
 
-    func chup(_ name: String) throws {
+    func chup(_ name: String, _ other: UIWindow? = nil) throws {
+        let window = other ?? self.window
         guard let folder = ProcessInfo.processInfo.environment["ANH_CHUP"] else { return }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

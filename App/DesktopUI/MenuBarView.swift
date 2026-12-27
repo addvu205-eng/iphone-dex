@@ -6,15 +6,13 @@ final class MenuBarView: UIView {
     var onOpen: ((_ items: [MenuItem], _ at: CGPoint) -> Void)?
     var onSearch: (() -> Void)?
     private var titles: [Title] = []
-    private let glass = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
     private let clock = UILabel(), battery = UIImageView(), percent = UILabel()
     private lazy var search = Title(symbol: "magnifyingglass", name: "Tìm nhanh")
     private var timer: Timer?
 
     init() {
         super.init(frame: .zero)
-        glass.alpha = 0.55
-        [glass, percent, battery, clock, search].forEach(addSubview)
+        [percent, battery, clock, search].forEach(addSubview)
         search.action = { [weak self] in self?.onSearch?() }
         UIDevice.current.isBatteryMonitoringEnabled = true
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.tick() } }
@@ -66,7 +64,6 @@ final class MenuBarView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        glass.frame = bounds
         var x = 10.u
         for title in titles {
             title.frame = CGRect(x: x, y: 2.u, width: title.fittingWidth, height: bounds.height - 4.u)

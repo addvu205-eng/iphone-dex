@@ -15,13 +15,14 @@ final class BrowserView: UIView, WindowContent {
     private let bar = UIView(), line = UIView()
     private let back = DexButton("chevron.left", name: "Trang trước", size: 16)
     private let forward = DexButton("chevron.right", name: "Trang sau", size: 16)
-    private let arrows = UIView()
+    private lazy var arrows = PillView([back, forward])
     private let addressBox = UIView()
     private let addressButton = DexButton("lock.fill", "", name: "Địa chỉ trang", size: 14, style: .field)
     private let address = DesktopTextView(singleLine: true)
     private let reload = DexButton("arrow.clockwise", name: "Tải lại", size: 13)
     private let add = DexButton("plus", name: "Tab mới", size: 16)
     private let phone = DexButton("iphone", name: "Mở trên iPhone", size: 16)
+    private lazy var tools = PillView([phone, add])
     private let progress = UIView()
     private let tabRow = UIView()
     private var tabButtons: [TabButton] = []
@@ -34,14 +35,12 @@ final class BrowserView: UIView, WindowContent {
         bar.backgroundColor = .deskWindow
         line.backgroundColor = .deskLine
         progress.backgroundColor = .deskAccent
-        arrows.backgroundColor = .deskField
         stage.clipsToBounds = true
         stage.backgroundColor = .deskWindow
         address.isHidden = true
         address.backgroundColor = .clear
         [bar, stage, tabRow, line].forEach(addSubview)
-        [arrows, addressBox, add, phone].forEach(bar.addSubview)
-        [back, forward].forEach(arrows.addSubview)
+        [arrows, addressBox, tools].forEach(bar.addSubview)
         [addressButton, address, reload, progress].forEach(addressBox.addSubview)
         [start, message].forEach(stage.addSubview)
         addressBox.clipsToBounds = true
@@ -258,13 +257,9 @@ final class BrowserView: UIView, WindowContent {
         tabRow.isHidden = isFullscreen || tabs.count < 2
         line.isHidden = isFullscreen
         bar.frame = CGRect(x: 0, y: 0, width: width, height: height)
-        arrows.frame = CGRect(x: lightsWidth + 6.u, y: 8.u, width: 74.u, height: 36.u)
-        arrows.layer.cornerRadius = 18.u
-        back.frame = CGRect(x: 0, y: 0, width: 37.u, height: 36.u)
-        forward.frame = CGRect(x: 37.u, y: 0, width: 37.u, height: 36.u)
-        add.frame = CGRect(x: width - 48.u, y: 8.u, width: 36.u, height: 36.u)
-        phone.frame = CGRect(x: width - 88.u, y: 8.u, width: 36.u, height: 36.u)
-        let left = arrows.frame.maxX + 14.u, right = phone.frame.minX - 14.u
+        arrows.frame = CGRect(x: lightsWidth + 6.u, y: 8.u, width: arrows.fittingWidth, height: 36.u)
+        tools.frame = CGRect(x: width - tools.fittingWidth - 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
+        let left = arrows.frame.maxX + 14.u, right = tools.frame.minX - 14.u
         let boxWidth = max(60.u, min(560.u, right - left))
         addressBox.frame = CGRect(x: max(left, min(width / 2 - boxWidth / 2, right - boxWidth)), y: 9.u, width: boxWidth, height: 34.u)
         addressBox.layer.cornerRadius = 17.u
@@ -467,7 +462,7 @@ private final class StartView: UIView {
     private final class Site: DexControl {
         private let tile: TileView, label = UILabel()
         init(_ site: PinnedSite) {
-            tile = TileView(letter: String(site.name.prefix(1)), colors: site.colors)
+            tile = site.tile()
             super.init(frame: .zero)
             label.text = site.name
             label.textAlignment = .center

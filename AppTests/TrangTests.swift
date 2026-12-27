@@ -13,7 +13,16 @@ import WebKit
     init() async throws {
         ban = try Ban()
         browser = try #require(ban.desktop.open(.web) as? BrowserView)
+        do { try await nap() } catch {
+            ban.dong()
+            throw error
+        }
+    }
+
+    private func nap() async throws {
         let url = try #require(Bundle(for: Ban.self).url(forResource: "mau", withExtension: "html"))
+        // Không thì app hủy rồi tải mau.test thật, như khi trang tự sang tên miền khác
+        web.isAppLoad = true
         web.webView.loadHTMLString(try String(contentsOf: url, encoding: .utf8), baseURL: URL(string: "https://mau.test/"))
         try await waitUntil { [web] in web.host == "mau.test" && !web.webView.isLoading }
         try await waitUntil { try await self.js("!!document.getElementById('khung').contentWindow") as? Bool == true }

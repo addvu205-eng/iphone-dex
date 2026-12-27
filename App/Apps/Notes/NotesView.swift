@@ -15,6 +15,7 @@ final class NotesView: UIView, WindowContent {
     private let heading = UILabel()
     private let new = DexButton("square.and.pencil", name: "Ghi chú mới", size: 15)
     private let delete = DexButton("trash", name: "Xóa ghi chú", size: 15)
+    private lazy var tools = PillView([delete, new])
     private let editor = DesktopTextView()
     private let message = MessageView()
     private var rows: [Row] = []
@@ -27,7 +28,7 @@ final class NotesView: UIView, WindowContent {
         list.contentInsetAdjustmentBehavior = .never
         list.showsVerticalScrollIndicator = false
         heading.textColor = .deskText
-        [side, editor, message, heading, new, delete, line].forEach(addSubview)
+        [side, editor, message, heading, tools, line].forEach(addSubview)
         side.addSubview(list)
         new.action = { [weak self] in self?.create() }
         delete.action = { [weak self] in self?.askDelete() }
@@ -192,8 +193,7 @@ final class NotesView: UIView, WindowContent {
         heading.text = title
         heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
         heading.frame = CGRect(x: width + 20.u, y: 0, width: max(0, bounds.width - width - 120.u), height: barHeight)
-        new.frame = CGRect(x: bounds.width - 48.u, y: 8.u, width: 36.u, height: 36.u)
-        delete.frame = CGRect(x: bounds.width - 88.u, y: 8.u, width: 36.u, height: 36.u)
+        tools.frame = CGRect(x: bounds.width - tools.fittingWidth - 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
         line.frame = CGRect(x: width, y: barHeight - 1, width: bounds.width - width, height: 1)
         let page = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
         message.frame = page

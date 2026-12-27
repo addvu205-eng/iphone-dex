@@ -19,6 +19,7 @@ extension UIColor {
     static let deskSidebar = pair(0xededec, 0x2b2b2e)
     static let deskSelection = pair(0xd7d6d5, 0x47474b)
     static let deskAccent = pair(0x0070f5, 0x0a7bff)
+    static let deskPill = pair(0xffffff, 0x363639)
     static let deskField = pair(0xf2f2f3, 0x323236)
     static let deskLine = UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 1 : 0, alpha: 0.12) }
     static let deskHover = UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 1 : 0, alpha: 0.08) }
@@ -218,6 +219,32 @@ final class DexSwitch: DexControl {
         layer.cornerRadius = bounds.height / 2
         knob.frame = CGRect(x: isOn ? bounds.width - size - inset : inset, y: inset, width: size, height: size)
         knob.layer.cornerRadius = size / 2
+    }
+}
+
+/// Nhóm nút trên thanh cửa sổ: viên bo tròn cao 36, như macOS.
+final class PillView: UIView {
+    private let buttons: [DexButton]
+
+    init(_ buttons: [DexButton]) {
+        self.buttons = buttons
+        super.init(frame: .zero)
+        backgroundColor = .deskPill
+        layer.shadowOpacity = 0.1
+        buttons.forEach(addSubview)
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    var fittingWidth: CGFloat { CGFloat(buttons.count) * 38.u }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+        layer.borderWidth = 0.5
+        layer.borderColor = UIColor.deskLine.resolvedColor(with: traitCollection).cgColor
+        layer.shadowRadius = 4.u
+        layer.shadowOffset = CGSize(width: 0, height: 1.u)
+        for (i, button) in buttons.enumerated() { button.frame = CGRect(x: CGFloat(i) * 38.u, y: 0, width: 38.u, height: bounds.height) }
     }
 }
 

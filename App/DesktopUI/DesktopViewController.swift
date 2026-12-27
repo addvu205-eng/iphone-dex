@@ -1,16 +1,17 @@
 import DesktopCore
 import UIKit
 
-/// Trang ghim trên Dock. Chỉ dùng chữ cái đầu, không dùng logo.
+/// Trang ghim trên Dock. Chỉ dùng SF Symbol hoặc chữ cái, không dùng logo.
 struct PinnedSite {
-    var name: String, url: String, colors: (UInt32, UInt32)
+    var name: String, url: String, colors: (UInt32, UInt32), symbol: String?
+    @MainActor func tile() -> TileView { TileView(symbol: symbol, letter: symbol == nil ? String(name.prefix(1)) : nil, colors: colors) }
     var host: String { URL(string: url)?.host() ?? "" }
     @MainActor static let all = [
         PinnedSite(name: "Google", url: "https://www.google.com/", colors: (0x6aa4ff, 0x2f6fe4)),
-        PinnedSite(name: "Gmail", url: "https://mail.google.com/", colors: (0xff8a7a, 0xd93b30)),
-        PinnedSite(name: "YouTube", url: "https://www.youtube.com/", colors: (0xff5a5a, 0xc81010)),
+        PinnedSite(name: "Gmail", url: "https://mail.google.com/", colors: (0xff8a7a, 0xd93b30), symbol: "envelope.fill"),
+        PinnedSite(name: "YouTube", url: "https://www.youtube.com/", colors: (0xff5a5a, 0xc81010), symbol: "play.fill"),
         PinnedSite(name: "Facebook", url: "https://www.facebook.com/", colors: (0x5b9bff, 0x1c5fd6)),
-        PinnedSite(name: "Drive", url: "https://drive.google.com/", colors: (0x57c98a, 0x188a4e)),
+        PinnedSite(name: "Drive", url: "https://drive.google.com/", colors: (0x57c98a, 0x188a4e), symbol: "externaldrive.fill"),
     ]
 }
 
@@ -63,6 +64,7 @@ final class DesktopViewController: UIViewController {
     private let store: DesktopLayoutStore
 
     private let wallpaper = UIImageView()
+    private let home = HomeView()
     private let windowLayer = UIView()
     private let snap = UIView()
     private let menuBar = MenuBarView()
@@ -109,8 +111,9 @@ final class DesktopViewController: UIViewController {
         toastLabel.textColor = .deskText
         toastView.content.addSubview(toastLabel)
         buildLock()
-        [wallpaper, windowLayer, snap, menuBar, dock, search, toastView, lockView, cursorView].forEach(view.addSubview)
+        [wallpaper, home, windowLayer, snap, menuBar, dock, search, toastView, lockView, cursorView].forEach(view.addSubview)
         menuBar.onOpen = { [weak self] items, point in self?.showMenu(items, at: point) }
+        home.onOpen = { [weak self] in self?.open(.files, Documents.relative($0)) }
         menuBar.onSearch = { [weak self] in self?.toggleSearch() }
         search.find = { [weak self] in self?.results(for: $0) ?? [] }
         search.onClose = { [weak self] in self?.closeSearch() }
@@ -144,6 +147,7 @@ final class DesktopViewController: UIViewController {
         PageScript.screen = CGSize(width: 1440, height: view.bounds.height / state.unit)
         let bounds = view.bounds
         wallpaper.frame = bounds
+        home.frame = bounds
         windowLayer.frame = bounds
         lockView.frame = bounds
         lockView.subviews.first?.center = CGPoint(x: bounds.midX, y: bounds.midY)
@@ -153,6 +157,7 @@ final class DesktopViewController: UIViewController {
         dock.frame = CGRect(x: 0, y: bounds.height - height - 5.u, width: bounds.width, height: height)
         search.frame = CGRect(x: bounds.midX - 320.u, y: bounds.height * 0.22, width: 640.u, height: search.height)
         if oldUnit != Desk.unit {
+            home.setNeedsLayout()
             menuBar.setNeedsLayout()
             dock.setNeedsLayout()
             search.setNeedsLayout()
@@ -530,7 +535,7 @@ final class DesktopViewController: UIViewController {
             } else {
                 item.content.pointer(event)
             }
-        case .desktop: break
+        case .desktop: home.pointer(event)
         }
     }
 
@@ -656,8 +661,8 @@ final class DesktopViewController: UIViewController {
         items += PinnedSite.all.enumerated().map { i, site in
             let open: () -> Void = { [weak self] in self?.openSite(site) }
             return DockItem(
-                id: site.url, name: site.name, tile: { TileView(letter: String(site.name.prefix(1)), colors: site.colors) }, isRunning: false,
-                startsGroup: i == 0, open: open, menu: { [MenuItem("Mở \(site.name)", action: open)] })
+                id: site.url, name: site.name, tile: { site.tile() }, isRunning: false, startsGroup: i == 0, open: open,
+                menu: { [MenuItem("Mở \(site.name)", action: open)] })
         }
         items += state.windows.filter { $0.presentation == .minimized }.enumerated().map { i, window in
             let open: () -> Void = { [weak self] in self?.focus(window.id) }

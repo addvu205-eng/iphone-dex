@@ -137,6 +137,51 @@ extension AppTests {
         #expect(Documents.free("../../a.pdf", in: Documents.downloads).deletingLastPathComponent().lastPathComponent == "Tải về")
     }
 
+    @Test func thuMucTrenDesktopMoBangNhapDup() throws {
+        let ban = try Ban()
+        defer { ban.dong() }
+        let folder = try ban.nut("Tải về")
+        ban.nhap(folder)
+        #expect(folder.isSelected && ban.desktop.state.windows.isEmpty)
+        ban.nhap(CGPoint(x: 900, y: 500))
+        #expect(!folder.isSelected)
+        ban.nhap(folder, lan: 2)
+        #expect(ban.desktop.state.windows.map(\.contentRef) == ["Tải về"])
+    }
+
+    @Test func lichXepDungThu() {
+        // 1/12/2026 là thứ Ba; 1/2/2027 là thứ Hai, vừa khít bốn tuần
+        #expect(CalendarView.days(of: Date(timeIntervalSince1970: 1_798_286_400)).prefix(2) == [nil, 1])
+        #expect(CalendarView.days(of: Date(timeIntervalSince1970: 1_802_174_400)) == (1...28).map { Optional($0) })
+    }
+
+    /// Chữ thanh menu luôn trắng, nên dải trên của mọi hình nền phải đủ sẫm.
+    @Test func chuTrangDocDuocTrenMoiHinhNen() throws {
+        for wallpaper in Wallpaper.allCases {
+            for dark in [false, true] {
+                let image = try #require(wallpaper.image(size: CGSize(width: 1440, height: 810), dark: dark).cgImage?.cropping(to: CGRect(x: 0, y: 0, width: 1440, height: 29)))
+                var bytes = [UInt8](repeating: 0, count: 1440 * 29 * 4)
+                let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+                let drawn = bytes.withUnsafeMutableBytes { buffer in
+                    let context = CGContext(
+                        data: buffer.baseAddress, width: 1440, height: 29, bitsPerComponent: 8, bytesPerRow: 1440 * 4, space: space,
+                        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+                    context?.draw(image, in: CGRect(x: 0, y: 0, width: 1440, height: 29))
+                    return context != nil
+                }
+                #expect(drawn)
+                func linear(_ byte: UInt8) -> Double {
+                    let value = Double(byte) / 255
+                    return value <= 0.03928 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+                }
+                let brightest = stride(from: 0, to: bytes.count, by: 4).map {
+                    0.2126 * linear(bytes[$0]) + 0.7152 * linear(bytes[$0 + 1]) + 0.0722 * linear(bytes[$0 + 2])
+                }.max() ?? 1
+                #expect(1.05 / (brightest + 0.05) >= 4.5, "\(wallpaper) tối: \(dark)")
+            }
+        }
+    }
+
     /// Chụp để người xem so với macOS; không so điểm ảnh.
     @Test func chupGiaoDien() async throws {
         let ban = try Ban()
@@ -151,6 +196,15 @@ extension AppTests {
         defer { for url in [note, pdf] { try? FileManager.default.removeItem(at: url) } }
         try await Task.sleep(for: .seconds(1))
         try ban.chup("1-trong")
+        ban.desktop.open(.files)
+        ban.di(CGPoint(x: 900, y: 1020))
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("7-file")
+        ban.nhap(try ban.nut("Tệp"))
+        ban.di(CGPoint(x: 190, y: 100))
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("8-menu")
+        ban.nhap(CGPoint(x: 1700, y: 700))
         ban.desktop.open(.files, "Tải về")
         ban.desktop.openFile(note)
         try await Task.sleep(for: .seconds(1))
@@ -173,5 +227,17 @@ extension AppTests {
         ban.go("ta")
         try await Task.sleep(for: .seconds(1))
         try ban.chup("6-tim-nhanh")
+        ban.desktop.toggleSearch()
+        for item in ban.desktop.state.windows { ban.desktop.close(item.id) }
+        ban.desktop.open(.web, "https://vi.wikipedia.org/")
+        try await Task.sleep(for: .seconds(8))
+        try ban.chup("9-trang-web")
+        let phone = try #require(Session.phone?.view.window), connected = Session.isConnected
+        defer { Session.isConnected = connected }
+        for value in [false, true] {
+            Session.isConnected = value
+            try await Task.sleep(for: .seconds(1))
+            try ban.chup(value ? "11-iphone-touchpad" : "10-iphone-huong-dan", phone)
+        }
     }
 }

@@ -4,11 +4,12 @@ Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm đ�
 
 | Phần | Số đo |
 |---|---|
-| Thanh menu | Cao 29, chữ 13; trái: biểu tượng của app mình, tên app đậm, menu; phải: pin, giờ `CN 27 thg 12  09:41` |
+| Thanh menu | Cao 29, trong suốt, chữ 13 trắng (dải trên của hình nền luôn đủ sẫm); trái: biểu tượng của app mình, tên app đậm, menu; phải: pin, giờ `CN 27 thg 12  09:41` |
+| Mặt desktop | Dưới mọi cửa sổ: lịch tháng 164×164 cách mép trái 16; thư mục Tải về, Ghi chú ở mép phải, nhấp đúp để mở |
 | Cửa sổ | Bo góc 18, viền mảnh, bóng nhẹ; cỡ mở 1040×680 (web), 800×510 (file), 960×560 (ghi chú) |
 | Thanh công cụ cửa sổ | Cao 52, là vùng nắm kéo; chữ tiêu đề 15 đậm vừa |
 | Ba nút | Trái, cách mép 19; tròn 14, cách nhau 9: đóng, thu nhỏ, phóng to. Vùng nhấp tối thiểu 24. Cửa sổ không dùng thì nút xám |
-| Nhóm nút trên thanh | Viên kính cao 36, nút rộng tối thiểu 36, hình 20 |
+| Nhóm nút trên thanh | Viên bo tròn cao 36, viền mảnh, mỗi nút rộng 38 |
 | Thanh bên | Rộng 158 (file), 184 (ảnh); mục cao 32, bo 8 |
 | Dock | Cách đáy 5, cao bằng cỡ hình + 30, bo 24; hình 44, cách nhau 14; chấm 4 dưới app đang mở; rê thì phóng tối đa 1,45 lần trong bán kính 120 |
 | Mép đổi cỡ | Dải 8 quanh cửa sổ, góc 16 |
@@ -23,7 +24,7 @@ Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm đ�
 | Màu nhấn | `#0070f5` | `#0a7bff` |
 
 - **Kính:** `UIGlassEffect` cho Dock, menu, ô tìm nhanh, nhóm nút. "Giảm độ trong suốt" bật thì dùng nền đặc.
-- **Hình:** SF Symbols cho nét. Biểu tượng app là SF Symbol trên nền màu bo góc, vẽ bằng code. Trang web ghim trên Dock hiện chữ cái đầu trên nền màu. Hình nền tự vẽ. Không commit biểu tượng, hình nền, font của Apple hay logo của Google, Facebook.
+- **Hình:** SF Symbols cho nét. Biểu tượng app là SF Symbol trên nền màu bo góc, vẽ bằng code. Trang web ghim trên Dock hiện SF Symbol hoặc chữ cái đầu trên nền màu. Thư mục xanh vẽ bằng code. Hình nền tự vẽ. Không commit biểu tượng, hình nền, font của Apple hay logo của Google, Facebook.
 - **Tên:** Trình duyệt, File, Ghi chú, Xem file, Cài đặt. Không dùng tên Finder, Safari.
 - **Menu:** chỉ có lệnh chạy được: đóng, thu nhỏ, phóng to, chia trái/phải, danh sách cửa sổ, chép, dán. Không có mục mờ để trưng.
 - **Trợ năng:** nút có nhãn tiếng Việt; tương phản chữ ≥ 4,5:1, chữ phụ sáng `#808080` chỉ dùng cho nhãn không quan trọng, còn lại `#6b6b6b`; tôn trọng "Giảm chuyển động".

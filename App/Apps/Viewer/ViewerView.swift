@@ -9,8 +9,9 @@ final class ViewerView: UIView, WindowContent {
     var onKeyboardTarget: ((KeyboardTarget?) -> Void)?
     private var file: URL?
     private let heading = UILabel(), line = UIView(), stage = UIView(), message = MessageView()
-    private let smaller = DexButton("minus.magnifyingglass", name: "Thu nhỏ", size: 16)
-    private let larger = DexButton("plus.magnifyingglass", name: "Phóng to", size: 16)
+    private let smaller = DexButton("minus.magnifyingglass", name: "Thu nhỏ hình", size: 16)
+    private let larger = DexButton("plus.magnifyingglass", name: "Phóng to hình", size: 16)
+    private lazy var tools = PillView([smaller, larger])
     private let play = DexButton("play.fill", name: "Phát hoặc dừng", size: 17)
     private let slider = DexSlider(name: "Vị trí phát", range: 0...1, value: 0)
     private let time = UILabel()
@@ -30,7 +31,7 @@ final class ViewerView: UIView, WindowContent {
         line.backgroundColor = .deskLine
         stage.clipsToBounds = true
         stage.backgroundColor = .deskSidebar
-        [stage, message, heading, smaller, larger, play, slider, time, line].forEach(addSubview)
+        [stage, message, heading, tools, play, slider, time, line].forEach(addSubview)
         smaller.action = { [weak self] in self?.scale(by: 0.8) }
         larger.action = { [weak self] in self?.scale(by: 1.25) }
         play.action = { [weak self] in self?.togglePlay() }
@@ -86,7 +87,7 @@ final class ViewerView: UIView, WindowContent {
         }
         message.isHidden = isOpen
         if !isOpen { message.show("doc.questionmark", "Không mở được file", "File không còn nữa, bị hỏng, hoặc app chưa hỗ trợ loại này.", nil) }
-        for view in [smaller, larger] { view.isHidden = pdf == nil && picture == nil }
+        tools.isHidden = pdf == nil && picture == nil
         for view in [play, slider, time] { view.isHidden = player == nil }
         setNeedsLayout()
     }
@@ -182,8 +183,7 @@ final class ViewerView: UIView, WindowContent {
         heading.text = title
         heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
         heading.frame = CGRect(x: 110.u, y: 0, width: max(0, bounds.width - 220.u), height: barHeight)
-        larger.frame = CGRect(x: bounds.width - 48.u, y: 8.u, width: 36.u, height: 36.u)
-        smaller.frame = CGRect(x: bounds.width - 88.u, y: 8.u, width: 36.u, height: 36.u)
+        tools.frame = CGRect(x: bounds.width - tools.fittingWidth - 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
         line.frame = CGRect(x: 0, y: barHeight - 1, width: bounds.width, height: 1)
         let bottom = player == nil ? 0 : 52.u
         let page = CGRect(x: 0, y: barHeight, width: bounds.width, height: max(0, bounds.height - barHeight - bottom))
