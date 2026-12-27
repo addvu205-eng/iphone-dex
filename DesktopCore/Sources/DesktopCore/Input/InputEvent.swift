@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics  // iOS: CGPoint chỉ Equatable khi có dòng này
+#endif
 import Foundation
 
 // Kiểu sự kiện chung theo contracts/events.md. Không ghi log TextEdit hay KeyPress.

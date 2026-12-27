@@ -8,7 +8,7 @@ Nguồn và cách kiểm nằm trong `research/` và `areas/`. File này chỉ g
 |---|---|---|---|
 | 1 | Swift 6 cho toàn bộ app | Màn hình ngoài, WKWebView, bàn phím, kính đều là API Apple | Rust cho lõi: thêm lớp nối và bước build, app không nhanh hơn. Flutter, React Native: vẫn phải viết plugin Swift cho mọi phần khó |
 | 2 | `UIApplicationSupportsMultipleScenes = true` | Với `false` UIKit không tạo quá một scene | `false` trong `areas/build-cai-dat.md` |
-| 3 | Dùng `CGPoint`, `CGSize`, `CGRect` của Foundation trong `DesktopCore` | Có sẵn trên Linux và Windows, khỏi chuyển kiểu | `Point`, `Size`, `Rect` tự viết trong `areas/loi-giao-dien.md` |
+| 3 | Dùng `CGPoint`, `CGSize`, `CGRect` của Foundation trong `DesktopCore` | Có sẵn trên Linux và Windows, khỏi chuyển kiểu. Trên iOS phải thêm `import CoreGraphics` (trong `#if canImport`) thì mới so sánh được | `Point`, `Size`, `Rect` tự viết trong `areas/loi-giao-dien.md` |
 | 4 | Một cửa vào: `DesktopViewController.handle(_: PointerInput)` | Một luồng sự kiện, dễ test | Bốn hàm `pointerMoved/Down/Up/scroll` |
 | 5 | Con trỏ ở `UIWindow` riêng, mức cao hơn `.normal` | Video toàn màn hình tạo cửa sổ mới, che con trỏ nằm trong desktop | `CursorView` nằm chung cây view |
 | 6 | Web chỉ nhận phần chữ thay đổi, gửi ngay cả khi đang soạn dấu | Không đọc nội dung ô về app; chữ hiện tức thì | Chờ chốt chữ rồi mới gửi |
