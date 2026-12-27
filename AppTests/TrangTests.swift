@@ -70,9 +70,14 @@ extension AppTests {
         let trang = try await Trang()
         defer { trang.ban.dong() }
         try await trang.nhap(70, 30)
-        // Máy ảo có lúc đứng cả phút giữa nhấn và thả
-        try await waitUntil { try await trang.ghi().contains("click:nut") }
-        var seen = try await trang.ghi()
+        // Máy ảo có lúc đứng cả phút giữa nhấn và thả. `ghi` đọc xong là xóa nên phải cộng dồn
+        var seen: [String] = []
+        try await waitUntil {
+            seen += try await trang.ghi()
+            return seen.contains("click:nut")
+        }
+        try await Task.sleep(for: .milliseconds(400))
+        seen += try await trang.ghi()
         for type in ["mousedown:nut", "mouseup:nut", "click:nut"] { #expect(seen.filter { $0 == type }.count == 1, "\(type)") }
         try await trang.nhap(200, 30)
         #expect(try await trang.ghi().filter { $0.hasSuffix(":mo") }.isEmpty)
