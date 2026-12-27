@@ -3,12 +3,12 @@ import WebKit
 
 /// Màn iPhone của vòng 1: chỉ để thử đăng nhập Google. Hướng dẫn cắm màn hình (FR-009) đến ở vòng 2.
 final class PhoneViewController: UIViewController {
-    private let tab = WebTab()
+    private let web = WebTab()
     private let hostLabel = UILabel()
 
     private lazy var page: UIViewController = {
         let page = UIViewController()
-        page.view = tab.webView
+        page.view = web.webView
         // Tên miền dài thì cắt phần đầu, để luôn thấy tên miền thật ở cuối
         hostLabel.lineBreakMode = .byTruncatingHead
         hostLabel.font = .preferredFont(forTextStyle: .headline)
@@ -58,23 +58,23 @@ final class PhoneViewController: UIViewController {
             stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
         ])
 
-        tab.onChange = { [weak self] in
-            self?.hostLabel.text = self?.tab.host
+        web.onChange = { [weak self] in
+            self?.hostLabel.text = self?.web.host
             self?.hostLabel.sizeToFit()
         }
-        tab.onError = { [weak self] in self?.showError($0, url: $1) }
+        web.onError = { [weak self] in self?.showError($0, url: $1) }
     }
 
     private func button(_ label: String, _ symbol: String, _ action: @escaping (WKWebView) -> Void) -> UIBarButtonItem {
         let item = UIBarButtonItem(primaryAction: UIAction(image: UIImage(systemName: symbol)) { [weak self] _ in
-            if let self { action(tab.webView) }
+            if let self { action(web.webView) }
         })
         item.accessibilityLabel = label
         return item
     }
 
     private func openGmail() {
-        if tab.webView.url == nil { tab.load(URLRequest(url: URL(string: "https://mail.google.com/")!)) }
+        if web.webView.url == nil { web.load(URLRequest(url: URL(string: "https://mail.google.com/")!)) }
         navigationController?.pushViewController(page, animated: true)
     }
 
@@ -82,7 +82,7 @@ final class PhoneViewController: UIViewController {
         let alert = UIAlertController(title: "Không mở được trang", message: message, preferredStyle: .alert)
         if let url {
             alert.addAction(UIAlertAction(title: "Thử lại", style: .default) { [weak self] _ in
-                self?.tab.load(URLRequest(url: url))
+                self?.web.load(URLRequest(url: url))
             })
         }
         alert.addAction(UIAlertAction(title: "Đóng", style: .cancel))
