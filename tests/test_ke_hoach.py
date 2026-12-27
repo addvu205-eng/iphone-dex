@@ -43,6 +43,10 @@ class KeHoach(unittest.TestCase):
         for name in ("plan.md", "research.md", "quickstart.md"):
             self.assertEqual(set(re.findall(r"\bT\d{3}\b", read(name))) - ids, set(), name)
 
+    def test_quyet_dinh_danh_so_lien_tuc(self):
+        ids = [int(n) for n in re.findall(r"^\| (\d+) \|", read("research.md"), re.M)]
+        self.assertEqual(ids, list(range(1, 23)))
+
     def test_lien_ket_tro_toi_file_co_that(self):
         for f in DIR.glob("*.md"):
             for link in re.findall(r"\]\((\./[^)#]+)\)", f.read_text(encoding="utf-8")):

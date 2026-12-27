@@ -26,6 +26,10 @@ Nguồn và cách kiểm nằm trong `research/` và `areas/`. File này chỉ g
 | 18 | Kính dùng `UIGlassEffect` (iOS 26+), nét dùng SF Symbols, chữ dùng font hệ thống | Đúng thứ macOS 27 dùng, có sẵn | Tự vẽ kính. Đưa ảnh, icon, hình nền của Apple vào repo |
 | 19 | Phím tắt US3 thử với web và thanh địa chỉ, thử lại với Ghi chú ở US4 | Ghi chú thuộc US4 | Dời Ghi chú lên |
 | 20 | Không cài Swift trên máy người dùng | Job Linux của CI đủ nhanh | Tải 2,1 GB |
+| 21 | Thử bằng một cáp USB-C sang USB-C truyền được hình, cắm thẳng vào màn hình | Màn hình có đủ cổng; ít thứ có thể hỏng nhất. Cổng USB-C của màn hình phải nhận hình, không chỉ sạc | Bộ chuyển USB-C sang HDMI: chỉ dùng khi cắm thẳng không lên hình |
+| 22 | Giữ danh sách 10 trang thử chung | Người dùng chưa có việc dùng cụ thể | Chọn theo thói quen của người dùng |
+
+Người dùng giao quyết định 10 và 14 cho giám đốc ngày 2026-12-27; giữ nguyên cả hai.
 
 ## Phải thử trên máy
 

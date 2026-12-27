@@ -171,7 +171,7 @@ Người dùng chọn hình nền, chế độ sáng/tối, tìm nhanh app và f
 ## Assumptions
 
 - Dùng cá nhân, chưa phát hành trên App Store.
-- Nhu cầu chính là web nhiều cửa sổ, video và ghi chép. Người dùng chưa xác nhận điều này.
-- Thiết bị đích là iPhone 15 chạy iOS 27, nối màn hình rời bằng cáp có truyền hình.
+- Đây là bản thử nghiệm, người dùng chưa có việc dùng cụ thể (trả lời ngày 2026-12-27). Giữ phạm vi chung: web nhiều cửa sổ, video, ghi chép; hỏi lại sau khi người dùng thử vòng 2 (T031).
+- Thiết bị đích là iPhone 15 chạy iOS 27, nối màn hình rời bằng cáp có truyền hình. Màn hình của người dùng có đủ cổng USB-C và HDMI; chưa xác nhận đã có cáp.
 - Người dùng chấp nhận cài lại chữ ký 7 ngày một lần nếu dùng Apple ID miễn phí.
 - Ngoài phạm vi: chạy app iOS khác trong cửa sổ, iPad, iOS 26 trở xuống, điều khiển PC từ xa, đồng bộ đám mây.
