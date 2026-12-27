@@ -22,7 +22,7 @@ Chỉ dùng Swift Testing/XCTest. Không làm XCUITest hay test so ảnh. Không
 | FR-006 | W, T (B5) | W: chèn, sửa giữa từ, xóa chữ có dấu. T: Telex thật | Một phần |
 | FR-007 | S, T (B7) | S: cùng một `WKWebView` chuyển đi rồi về, không nạp lại. T: desktop không mất | Một phần |
 | FR-008 | S, T (B4) | S: nối thì `isIdleTimerDisabled` bật, ngắt thì tắt. T: chờ quá giờ khóa | Một phần |
-| FR-009 | S | Chưa nối thì ra màn hướng dẫn | Có |
+| FR-009 | S | Chưa nối thì trang chủ có cách nối màn hình | Có |
 | FR-010 | G, T | G: kéo, đổi cỡ, cỡ nhỏ nhất, thu nhỏ, phóng to, bám cạnh, đóng, thứ tự. T: cảm giác kéo | Phần lõi |
 | FR-011 | G, T | G: danh sách taskbar khớp cửa sổ. T: pin và giờ | Phần lõi |
 | FR-012 | S, T | S: ngắt rồi nối, vẫn cùng trạng thái và cùng web view. T: SC-004 | Một phần |

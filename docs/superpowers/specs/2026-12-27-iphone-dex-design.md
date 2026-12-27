@@ -70,7 +70,7 @@ iPhone:
 Số đo và màu: `specs/001-iphone-dex/contracts/ui.md`, lấy từ bản mẫu bấm được đã so với ảnh chụp macOS 27.
 Kính dùng `UIGlassEffect` có sẵn từ iOS 26. Biểu tượng nét dùng SF Symbols, chữ dùng font hệ thống; hình nền và biểu tượng app tự vẽ.
 
-Khi chưa cắm màn hình, iPhone hiện hướng dẫn kết nối.
+Khi chưa cắm màn hình, iPhone dùng như app chạm bình thường (trang chủ, File, Ghi chú, Cài đặt) và có cách kết nối ở trang chủ.
 Màn hình iPhone không tự khóa khi đang nối.
 
 ## 5. Cấu trúc

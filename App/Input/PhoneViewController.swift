@@ -1,9 +1,10 @@
 import DesktopCore
+import QuickLook
 import UIKit
 
-/// Màn iPhone: hướng dẫn khi chưa nối màn hình, touchpad và bàn phím khi đã nối, và trang "Mở trên iPhone".
+/// Màn iPhone: app chạm trực tiếp khi chưa nối màn hình, touchpad và bàn phím khi đã nối, và trang "Mở trên iPhone".
 final class PhoneViewController: UIViewController {
-    private let guide = UIScrollView()
+    let home = PhoneHome()
     private let padArea = UIView()
     let touchpad = TouchpadView()
     let mouse = MouseInput()
@@ -11,6 +12,9 @@ final class PhoneViewController: UIViewController {
     private let hint = UILabel()
     private var accessory: UISceneAccessoryRegistration?
     private var page: PhonePage?
+    private var previewed: URL?
+    private let toastLabel = ToastLabel()
+    private var toastTimer: Timer?
     private lazy var keyboardButton = make("keyboard", "Bàn phím") { [weak self] in
         guard let keyboard = self?.keyboard else { return }
         keyboard.showsKeyboard.toggle()
@@ -26,7 +30,11 @@ final class PhoneViewController: UIViewController {
         super.viewDidLoad()
         Session.phone = self
         view.backgroundColor = .systemBackground
-        buildGuide()
+        addChild(home)
+        home.view.frame = view.bounds
+        home.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(home.view)
+        home.didMove(toParent: self)
         buildPad()
         view.addSubview(keyboard)
         let send: (PointerInput) -> Void = { Session.desktop.send($0) }
@@ -34,6 +42,8 @@ final class PhoneViewController: UIViewController {
         mouse.onInput = send
         mouse.onChange = { Session.desktop.settingsChanged() }
         keyboard.onChange = { [weak self] in self?.updateHost() }
+        Downloads.shared.onNotice = { Session.notify($0) }
+        Downloads.shared.onFinish = { [weak self] in if Session.isConnected { Session.desktop.downloaded($0) } else { self?.downloaded($0) } }
         // Từ iOS 27 phải đăng ký thì mới có màn hình riêng; giữ kết quả thì đăng ký còn hiệu lực
         let configuration = UISceneConfiguration(name: nil, sessionRole: .windowExternalDisplayNonInteractive)
         configuration.delegateClass = ExternalSceneDelegate.self
@@ -44,9 +54,20 @@ final class PhoneViewController: UIViewController {
     func connectionChanged() {
         guard isViewLoaded else { return }
         UIApplication.shared.isIdleTimerDisabled = Session.isConnected
-        if Session.isConnected, page?.isStandalone == true { closePage() }
+        if Session.isConnected {
+            home.leave()
+            if presentedViewController is QLPreviewController { dismiss(animated: false) }
+            // Đang xem dở trên iPhone thì mở tiếp trên màn hình rời
+            if let page, page.isStandalone {
+                let url = page.url
+                closePage()
+                if let url { Session.desktop.open(.web, url.absoluteString) }
+            }
+        }
+        // iPhone và desktop dùng chung file: bên vừa được dùng lại phải đọc bản mới
+        NotificationCenter.default.post(name: .documentsChanged, object: nil)
         padArea.isHidden = !Session.isConnected
-        guide.isHidden = Session.isConnected
+        home.view.isHidden = Session.isConnected
         setNeedsStatusBarAppearanceUpdate()
         setNeedsUpdateOfHomeIndicatorAutoHidden()
         setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
@@ -56,7 +77,7 @@ final class PhoneViewController: UIViewController {
     /// Lấy lại bàn phím sau khi hộp hỏi đóng hoặc app được mở lại.
     func refresh() {
         guard isViewLoaded, page == nil else { return }
-        if Session.isConnected { keyboard.refresh() } else { view.endEditing(true) }
+        if Session.isConnected { keyboard.refresh() } else { keyboard.endEditing(true) }
         updateHost()
     }
 
@@ -143,52 +164,12 @@ final class PhoneViewController: UIViewController {
         return UIButton(configuration: configuration, primaryAction: UIAction { _ in Session.desktop.keyboard.press(KeyPress(key: key)) })
     }
 
-    // MARK: Hướng dẫn (FR-009)
-
-    private func buildGuide() {
-        guide.frame = view.bounds
-        guide.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(guide)
-        func label(_ text: String, _ style: UIFont.TextStyle, _ color: UIColor = .label) -> UILabel {
-            let label = UILabel()
-            label.text = text
-            label.numberOfLines = 0
-            label.font = .preferredFont(forTextStyle: style)
-            label.adjustsFontForContentSizeCategory = true
-            label.textColor = color
-            return label
-        }
-        let picture = UIImageView(image: UIImage(systemName: "display", withConfiguration: UIImage.SymbolConfiguration(pointSize: 72, weight: .light)))
-        picture.contentMode = .left
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-        let open = UIButton(configuration: .borderedProminent(), primaryAction: UIAction(title: "Đăng nhập Google trên iPhone") { [weak self] _ in
-            self?.openStandalone(URL(string: "https://mail.google.com/")!)
-        })
-        let stack = UIStackView(arrangedSubviews: [
-            picture,
-            label("Nối iPhone với màn hình", .largeTitle),
-            label("1. Cắm hub USB-C vào iPhone.\n2. Nối dây HDMI từ hub sang màn hình, chọn đúng cổng HDMI trên màn hình.\n3. Giữ app này mở. Desktop tự hiện trên màn hình rời, iPhone thành touchpad.", .body),
-            label("Màn hình chỉ chiếu lại iPhone thì rút dây, mở lại app rồi cắm lại. Hub cần có HDMI; dây sạc thường không ra hình.", .body, .secondaryLabel),
-            label("Nên đăng nhập trước bằng cách chạm trên iPhone. Lên màn hình rời vẫn còn đăng nhập.", .body, .secondaryLabel),
-            open,
-            label("Bản \(version)", .footnote, .secondaryLabel),
-        ])
-        stack.axis = .vertical
-        stack.spacing = 20
-        stack.translatesAutoresizingMaskIntoConstraints = false
-        guide.addSubview(stack)
-        NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: guide.contentLayoutGuide.topAnchor, constant: 32),
-            stack.bottomAnchor.constraint(equalTo: guide.contentLayoutGuide.bottomAnchor, constant: -24),
-            stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
-            stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
-        ])
-    }
-
     // MARK: Trang trên iPhone (FR-007)
 
-    private func openStandalone(_ url: URL) {
-        let web = WebTab()
+    /// `isLogin`: dùng đúng cấu hình trang của desktop để đăng nhập Google.
+    func browse(_ url: URL, isLogin: Bool = false) {
+        guard WebTab.liveCount < DesktopLayout.maxWebPages else { return toast(WebTab.tooMany) }
+        let web = WebTab(onPhone: !isLogin)
         web.load(URLRequest(url: url))
         show(web, standalone: true) { web.close() }
     }
@@ -212,14 +193,71 @@ final class PhoneViewController: UIViewController {
         guard let page else { return }
         self.page = nil
         page.view.endEditing(true)
+        page.release()
         page.willMove(toParent: nil)
         page.view.removeFromSuperview()
         page.removeFromParent()
-        page.release()
         page.onClosed?()
         setNeedsStatusBarAppearanceUpdate()
         refresh()
     }
+
+    // MARK: File và báo tin
+
+    func preview(_ url: URL) {
+        guard FileName.kind(of: url.lastPathComponent) != .unsupported else {
+            return PhonePrompts.alert("Chưa mở được", "App chưa mở được loại file “\(url.pathExtension)”. File vẫn còn trong app Tệp của iPhone.")
+        }
+        previewed = url
+        let viewer = QLPreviewController()
+        viewer.dataSource = self
+        present(viewer, animated: true)
+    }
+
+    private func downloaded(_ url: URL) {
+        NotificationCenter.default.post(name: .documentsChanged, object: nil)
+        toast("Đã tải “\(url.lastPathComponent)” vào mục File, Tải về.")
+        if FileName.kind(of: url.lastPathComponent) == .pdf, presentedViewController == nil { preview(url) }
+    }
+
+    func toast(_ text: String) {
+        guard isViewLoaded else { return }
+        toastLabel.text = text
+        let width = min(view.bounds.width - 32, 420), size = toastLabel.sizeThatFits(CGSize(width: width, height: 200))
+        toastLabel.frame = CGRect(
+            x: (view.bounds.width - min(size.width, width)) / 2, y: view.safeAreaInsets.top + 56, width: min(size.width, width), height: size.height)
+        view.addSubview(toastLabel)
+        toastTimer?.invalidate()
+        toastTimer = Timer.scheduledTimer(withTimeInterval: 4, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.toastLabel.removeFromSuperview() }
+        }
+        UIAccessibility.post(notification: .announcement, argument: text)
+    }
+}
+
+extension PhoneViewController: @preconcurrency QLPreviewControllerDataSource {
+    func numberOfPreviewItems(in controller: QLPreviewController) -> Int { previewed == nil ? 0 : 1 }
+    func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> any QLPreviewItem { previewed! as NSURL }
+}
+
+private final class ToastLabel: UILabel {
+    private let inset = UIEdgeInsets(top: 11, left: 16, bottom: 11, right: 16)
+    init() {
+        super.init(frame: .zero)
+        numberOfLines = 3
+        textAlignment = .center
+        font = .preferredFont(forTextStyle: .subheadline)
+        textColor = .systemBackground
+        backgroundColor = UIColor.label.withAlphaComponent(0.88)
+        round(18)
+        clipsToBounds = true
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        let text = super.sizeThatFits(CGSize(width: size.width - 32, height: size.height))
+        return CGSize(width: ceil(text.width) + 32, height: ceil(text.height) + 22)
+    }
+    override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: inset)) }
 }
 
 /// Trang web hiện trên iPhone, chạm trực tiếp. Vẫn là đúng trang đó nên không mất gì đang làm dở.
@@ -230,6 +268,8 @@ private final class PhonePage: UIViewController {
     private let web: WebTab
     private let hostLabel = UILabel()
     private let message = UILabel()
+    private let address = UITextField()
+    var url: URL? { web.webView.url ?? web.failure?.url }
     private var oldChange: (() -> Void)?
     private var oldOpen: ((URLRequest?, WebTab?) -> Void)?
 
@@ -263,11 +303,15 @@ private final class PhonePage: UIViewController {
         let bar = UIStackView(arrangedSubviews: [
             button("chevron.backward", "Trang trước") { [web] in web.webView.goBack() },
             button("arrow.clockwise", "Tải lại") { [web] in web.reload() },
-            hostLabel,
+            hostLabel, address,
             button(nil, "Xong") { [weak self] in self?.onDone?() },
         ])
+        bar.spacing = 4
+        if isStandalone { buildAddress() }
+        address.isHidden = true
         let page = web.webView
         page.pageZoom = 1
+        page.allowsBackForwardNavigationGestures = true
         for item in [bar, page, message] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
@@ -302,6 +346,37 @@ private final class PhonePage: UIViewController {
         update()
     }
 
+    /// Chạm vào tên miền để gõ địa chỉ khác.
+    private func buildAddress() {
+        hostLabel.isUserInteractionEnabled = true
+        hostLabel.accessibilityTraits = .button
+        hostLabel.accessibilityHint = "Chạm để nhập địa chỉ khác"
+        hostLabel.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(editAddress)))
+        address.borderStyle = .roundedRect
+        address.placeholder = "Tìm kiếm hoặc nhập địa chỉ"
+        address.accessibilityLabel = address.placeholder
+        address.keyboardType = .webSearch
+        address.returnKeyType = .go
+        address.autocapitalizationType = .none
+        address.autocorrectionType = .no
+        address.clearButtonMode = .whileEditing
+        address.addAction(UIAction { [weak self] _ in
+            if let self, let url = destination(for: address.text ?? "") { web.load(URLRequest(url: url)) }
+        }, for: .editingDidEndOnExit)
+        address.addAction(UIAction { [weak self] _ in
+            self?.address.isHidden = true
+            self?.hostLabel.isHidden = false
+        }, for: .editingDidEnd)
+    }
+
+    @objc private func editAddress() {
+        address.text = url?.absoluteString
+        address.isHidden = false
+        hostLabel.isHidden = true
+        address.becomeFirstResponder()
+        address.selectAll(nil)
+    }
+
     /// Cửa sổ đăng nhập do trang bật lên: phải chạm được ngay trên iPhone và giữ nối với trang mẹ.
     private func show(_ popup: WebTab) {
         let page = PhonePage(popup, isStandalone: true)
@@ -324,6 +399,8 @@ private final class PhonePage: UIViewController {
 
     /// Trả trang lại cho cửa sổ trên màn hình rời.
     func release() {
+        (presentedViewController as? PhonePage)?.onDone?()
+        web.webView.allowsBackForwardNavigationGestures = false
         web.onChange = oldChange
         web.onOpen = oldOpen
         web.webView.removeFromSuperview()

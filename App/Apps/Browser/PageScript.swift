@@ -14,8 +14,15 @@ import WebKit
     private static let router = Router()
 
     /// Chuỗi nhận dạng để nguyên mặc định; kho cookie mặc định nằm trên đĩa nên giữ được đăng nhập (FR-022).
-    static func makeConfiguration() -> WKWebViewConfiguration {
+    /// `onPhone`: trang mở riêng trên iPhone, chạm trực tiếp nên dùng bản di động và không chèn gì vào trang.
+    static func makeConfiguration(onPhone: Bool = false) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
+        if onPhone {
+            configuration.defaultWebpagePreferences.preferredContentMode = .mobile
+            configuration.allowsInlineMediaPlayback = true
+            configuration.preferences.isElementFullscreenEnabled = true
+            return configuration
+        }
         configuration.defaultWebpagePreferences.preferredContentMode = .desktop
         // Không có hai dòng này thì video tự mở trình phát trên iPhone
         configuration.allowsInlineMediaPlayback = true

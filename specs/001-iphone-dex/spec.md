@@ -148,6 +148,7 @@ Người dùng chọn hình nền, chế độ sáng/tối, tìm nhanh app và f
 
 **Chung**
 - **FR-021**: App KHÔNG được gửi dữ liệu dùng app đi đâu, cũng không ghi log phím gõ hay địa chỉ trang. Địa chỉ của cửa sổ đang mở chỉ lưu trong máy để khôi phục bố cục và mất khi đóng cửa sổ.
+- **FR-030**: Khi chưa nối màn hình rời, iPhone PHẢI dùng được như một app chạm bình thường: mở trang web, xem file, viết ghi chú, đổi cài đặt; dùng chung dữ liệu với desktop. Nối màn hình thì trang đang xem PHẢI mở tiếp trên desktop. Người dùng yêu cầu ngày 2026-12-27.
 
 ### Key Entities
 

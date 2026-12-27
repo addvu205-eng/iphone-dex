@@ -61,12 +61,8 @@ final class FilesView: UIView, WindowContent {
 
     @objc private func reload() {
         if !FileManager.default.fileExists(atPath: folder.path) { folder = Documents.root }
-        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
         items.forEach { $0.removeFromSuperview() }
-        items = urls.sorted {
-            $0.hasDirectoryPath != $1.hasDirectoryPath
-                ? $0.hasDirectoryPath : $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
-        }.map { url in
+        items = Documents.contents(of: folder).map { url in
             let item = Item(url)
             item.action = { [weak self, weak item] in
                 self?.select(url)
@@ -91,19 +87,10 @@ final class FilesView: UIView, WindowContent {
 
     private func importFiles() {
         let target = isRoot ? Documents.downloads : folder
-        PhonePrompts.files(multiple: true) { [weak self] urls in
-            for url in urls ?? [] {
-                do { try FileManager.default.moveItem(at: url, to: Documents.free(url.lastPathComponent, in: target)) } catch {
-                    Session.desktop.toast("Không lấy được “\(url.lastPathComponent)”: \(error.localizedDescription)")
-                }
-            }
-            if urls?.isEmpty == false { self?.open(target) }
-        }
+        Documents.importFiles(into: target) { [weak self] in self?.open(target) }
     }
 
     // MARK: Lệnh
-
-    private func isFixed(_ url: URL) -> Bool { [Documents.notes, Documents.downloads].contains { $0.standardizedFileURL.path == url.standardizedFileURL.path } }
 
     func pointer(_ event: PointerEvent) {
         let hit = hitTest(event.point, with: nil)?.ancestor(Item.self)
@@ -116,24 +103,12 @@ final class FilesView: UIView, WindowContent {
             return grid.frame.contains(point) ? [MenuItem("Lấy từ iPhone…") { [weak self] in self?.importFiles() }] : []
         }
         let open = MenuItem("Mở") { [weak self] in self?.open(url) }
-        if isFixed(url) { return [open] }
+        if Documents.isFixed(url) { return [open] }
         return [
             open, .line,
-            MenuItem("Đổi tên…") {
-                PhonePrompts.text("Đổi tên", "Tên mới của “\(url.lastPathComponent)”:", value: url.lastPathComponent, button: "Đổi tên") { name in
-                    if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty { Documents.rename(url, to: name) }
-                }
-            },
-            MenuItem("Xóa…") { [weak self] in self?.askDelete(url) },
+            MenuItem("Đổi tên…") { Documents.askRename(url) },
+            MenuItem("Xóa…") { Documents.askDelete(url) },
         ]
-    }
-
-    private func askDelete(_ url: URL) {
-        guard !isFixed(url) else { return }
-        let what = url.hasDirectoryPath ? "Thư mục và mọi thứ bên trong bị" : "File bị"
-        PhonePrompts.confirm("Xóa “\(url.lastPathComponent)”?", "\(what) xóa hẳn, không lấy lại được.", button: "Xóa", destructive: true) { yes in
-            if yes { Documents.remove(url) }
-        }
     }
 
     private func updateTarget() {
@@ -156,7 +131,7 @@ final class FilesView: UIView, WindowContent {
         } else if press.key == .enter, let selected {
             open(selected)
         } else if press.key == .backspace, press.modifiers == .command, let selected {
-            askDelete(selected)
+            Documents.askDelete(selected)
         } else if press.key == .backspace || press.key == .escape {
             goUp()
         }
@@ -203,14 +178,7 @@ final class FilesView: UIView, WindowContent {
             accessibilityLabel = url.lastPathComponent
             icon.contentMode = .scaleAspectFit
             icon.clipsToBounds = true
-            let name = switch FileName.kind(of: url.lastPathComponent) {
-            case .pdf: "doc.richtext"
-            case .image: "photo"
-            case .video: "play.rectangle"
-            case .text: "note.text"
-            case .unsupported: "doc"
-            }
-            icon.image = url.hasDirectoryPath ? folderImage(url, width: 80.u) : symbol(name, 42, .light)
+            icon.image = url.hasDirectoryPath ? folderImage(url, width: 80.u) : symbol(FileName.kind(of: url.lastPathComponent).symbol, 42, .light)
             icon.tintColor = .deskSecondary
             addSubview(icon)
             addSubview(label)
@@ -230,6 +198,58 @@ final class FilesView: UIView, WindowContent {
             round(10.u)
             icon.frame = CGRect(x: 16.u, y: 8.u, width: bounds.width - 32.u, height: 64.u)
             label.frame = CGRect(x: 4.u, y: 76.u, width: bounds.width - 8.u, height: 34.u)
+        }
+    }
+}
+
+extension FileKind {
+    var symbol: String {
+        switch self {
+        case .pdf: "doc.richtext"
+        case .image: "photo"
+        case .video: "play.rectangle"
+        case .text: "note.text"
+        case .unsupported: "doc"
+        }
+    }
+}
+
+/// Việc với file dùng chung cho cửa sổ File trên desktop và mục File trên iPhone.
+@MainActor extension Documents {
+    /// Hai thư mục app cần, không cho đổi tên hay xóa.
+    static func isFixed(_ url: URL) -> Bool { [notes, downloads].contains { $0.standardizedFileURL.path == url.standardizedFileURL.path } }
+
+    /// Thư mục trước, rồi theo tên.
+    static func contents(of folder: URL) -> [URL] {
+        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
+        return urls.sorted {
+            $0.hasDirectoryPath != $1.hasDirectoryPath
+                ? $0.hasDirectoryPath : $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+        }
+    }
+
+    static func importFiles(into folder: URL, done: @escaping () -> Void) {
+        PhonePrompts.files(multiple: true) { urls in
+            for url in urls ?? [] {
+                do { try FileManager.default.moveItem(at: url, to: free(url.lastPathComponent, in: folder)) } catch {
+                    Session.notify("Không lấy được “\(url.lastPathComponent)”: \(error.localizedDescription)")
+                }
+            }
+            if urls?.isEmpty == false { done() }
+        }
+    }
+
+    static func askRename(_ url: URL) {
+        PhonePrompts.text("Đổi tên", "Tên mới của “\(url.lastPathComponent)”:", value: url.lastPathComponent, button: "Đổi tên") { name in
+            if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty { rename(url, to: name) }
+        }
+    }
+
+    static func askDelete(_ url: URL) {
+        guard !isFixed(url) else { return }
+        let what = url.hasDirectoryPath ? "Thư mục và mọi thứ bên trong bị" : "File bị"
+        PhonePrompts.confirm("Xóa “\(url.lastPathComponent)”?", "\(what) xóa hẳn, không lấy lại được.", button: "Xóa", destructive: true) { yes in
+            if yes { remove(url) }
         }
     }
 }

@@ -25,7 +25,8 @@ Cần: iPhone 15 (iOS 27), dây cáp nối máy tính, file `IphoneDex.ipa`, m�
 ## Dùng app
 
 1. **Đăng nhập Google trước, ngay trên iPhone.** Mở app khi chưa cắm màn hình, bấm "Đăng nhập Google trên iPhone", chạm và gõ như bình thường, xong bấm "Xong". Google báo lỗi thì dừng, chụp màn hình gửi lại, đừng thử quá 2 lần.
-2. Cắm hub vào iPhone, nối HDMI sang màn hình. Desktop tự hiện, iPhone thành touchpad.
+2. Chưa cắm màn hình thì dùng ngay trên iPhone: tìm và mở trang web, xem file, viết ghi chú, đổi cài đặt. Mọi thứ dùng chung với desktop.
+3. Cắm hub vào iPhone, nối HDMI sang màn hình. Desktop tự hiện, iPhone thành touchpad; đang xem trang nào thì trang đó mở lại từ địa chỉ của nó trên màn hình rời.
 
 | Muốn | Làm trên iPhone |
 |---|---|

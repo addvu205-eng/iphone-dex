@@ -28,4 +28,5 @@ Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm đ�
 - **Tên:** Trình duyệt, File, Ghi chú, Xem file, Cài đặt. Không dùng tên Finder, Safari.
 - **Menu:** chỉ có lệnh chạy được: đóng, thu nhỏ, phóng to, chia trái/phải, danh sách cửa sổ, chép, dán. Không có mục mờ để trưng.
 - **Trợ năng:** nút có nhãn tiếng Việt; tương phản chữ ≥ 4,5:1, chữ phụ sáng `#808080` chỉ dùng cho nhãn không quan trọng, còn lại `#6b6b6b`; tôn trọng "Giảm chuyển động".
-- **Màn iPhone:** touchpad ở trên; hàng nút `⌨`, `Esc`, `Tab`, "Mở trên iPhone" cao tối thiểu 44 ở dưới; khi gõ vào web luôn hiện tên miền.
+- **Màn iPhone khi chưa cắm màn hình:** thanh tab dưới của iOS với Trang chủ (ô tìm kiếm, trang hay dùng, đăng nhập Google, cách nối màn hình), File, Ghi chú, Cài đặt; thành phần chuẩn của iOS, chạm trực tiếp.
+- **Màn iPhone khi đã cắm:** touchpad ở trên; hàng nút `⌨`, `Esc`, `Tab`, "Mở trên iPhone" cao tối thiểu 44 ở dưới; khi gõ vào web luôn hiện tên miền.

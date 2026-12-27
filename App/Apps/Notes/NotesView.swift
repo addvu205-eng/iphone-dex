@@ -56,8 +56,7 @@ final class NotesView: UIView, WindowContent {
     func show(_ url: URL) {
         save()
         file = url
-        let data = try? Data(contentsOf: url)
-        let text = data.flatMap { String(data: $0, encoding: .utf8) }
+        let text = Documents.noteText(url)
         isReadable = text != nil
         editor.mirror(text ?? "", NSRange(location: 0, length: 0))
         editor.setContentOffset(.zero, animated: false)
@@ -85,11 +84,7 @@ final class NotesView: UIView, WindowContent {
 
     func create() {
         save()
-        let url = Documents.free("Ghi chú mới.txt", in: Documents.notes)
-        do {
-            try Data().write(to: url, options: .withoutOverwriting)
-            show(url)
-        } catch { Session.desktop.toast("Không tạo được ghi chú: \(error.localizedDescription)") }
+        do { show(try Documents.newNote()) } catch { Session.desktop.toast("Không tạo được ghi chú: \(error.localizedDescription)") }
     }
 
     /// Bàn phím vừa đổi chữ trong `editor`.
@@ -101,18 +96,10 @@ final class NotesView: UIView, WindowContent {
 
     func save() {
         timer?.invalidate()
-        guard isDirty, isReadable, var url = file else { return }
+        guard isDirty, isReadable, let url = file else { return }
         do {
-            try Data(editor.text.utf8).write(to: url, options: .atomic)
+            file = try Documents.saveNote(editor.text, to: url)
             isDirty = false
-            // Ghi chú chưa đặt tên thì lấy dòng đầu làm tên, chỉ một lần
-            let first = editor.text.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-            if url.lastPathComponent.hasPrefix("Ghi chú mới"), !first.isEmpty, !first.hasPrefix("Ghi chú mới") {
-                let named = Documents.free(String(first.prefix(40)) + ".txt", in: url.deletingLastPathComponent())
-                try FileManager.default.moveItem(at: url, to: named)
-                url = named
-                file = named
-            }
             rebuild()
             onChange?()
         } catch {
@@ -129,8 +116,8 @@ final class NotesView: UIView, WindowContent {
     }
 
     @objc private func moved(_ note: Notification) {
-        guard let old = note.object as? URL, let file, let path = Documents.relative(file), let gone = Documents.relative(old) else { return rebuild() }
-        guard path == gone || path.hasPrefix(gone + "/") else { return rebuild() }
+        guard let old = note.object as? URL, let file, let path = Documents.relative(file), let gone = Documents.relative(old) else { return reread() }
+        guard path == gone || path.hasPrefix(gone + "/") else { return reread() }
         if let to = note.userInfo?["to"] as? URL {
             // Đổi tên thư mục chứa nó thì phần đuôi giữ nguyên
             self.file = path == gone ? to : to.appending(path: String(path.dropFirst(gone.count + 1)))
@@ -141,6 +128,14 @@ final class NotesView: UIView, WindowContent {
             isDirty = false
             if let next = Self.all().first { show(next) } else { showEmpty() }
         }
+    }
+
+    /// iPhone vừa rút khỏi màn hình rời có thể đã sửa đúng ghi chú này: lấy chữ mới, không thì lần gõ sau ghi đè mất.
+    private func reread() {
+        rebuild()
+        guard !isDirty, isReadable, let file, let text = Documents.noteText(file), text != editor.text else { return }
+        editor.mirror(text, NSRange(location: 0, length: 0))
+        updateTarget()
     }
 
     // MARK: Hiện
@@ -228,12 +223,34 @@ final class NotesView: UIView, WindowContent {
 }
 
 extension Documents {
+    /// `nil`: không còn file hoặc không phải chữ UTF-8.
+    static func noteText(_ url: URL) -> String? { (try? Data(contentsOf: url)).flatMap { String(data: $0, encoding: .utf8) } }
+
+    static func newNote() throws -> URL {
+        prepare()
+        let url = free("Ghi chú mới.txt", in: notes)
+        try Data().write(to: url, options: .withoutOverwriting)
+        return url
+    }
+
+    /// Trả về chỗ lưu. Ghi chú chưa đặt tên thì lấy dòng đầu làm tên, chỉ một lần.
+    @MainActor static func saveNote(_ text: String, to url: URL) throws -> URL {
+        try Data(text.utf8).write(to: url, options: .atomic)
+        let first = text.split(whereSeparator: \.isNewline).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
+        guard url.lastPathComponent.hasPrefix("Ghi chú mới"), !first.isEmpty, !first.hasPrefix("Ghi chú mới") else { return url }
+        let named = free(String(first.prefix(40)) + ".txt", in: url.deletingLastPathComponent())
+        // Chữ đã lưu xong; đổi tên không được thì giữ tên cũ
+        guard (try? FileManager.default.moveItem(at: url, to: named)) != nil else { return url }
+        NotificationCenter.default.post(name: .documentMoved, object: url, userInfo: ["to": named])
+        return named
+    }
+
     /// Xóa rồi báo cho cửa sổ đang mở file đó.
     @MainActor static func remove(_ url: URL) {
         do {
             try FileManager.default.removeItem(at: url)
             NotificationCenter.default.post(name: .documentMoved, object: url)
-        } catch { Session.desktop.toast("Không xóa được: \(error.localizedDescription)") }
+        } catch { Session.notify("Không xóa được: \(error.localizedDescription)") }
     }
 
     /// `false`: tên trùng hoặc không đổi được, đã báo.
@@ -249,7 +266,7 @@ extension Documents {
             NotificationCenter.default.post(name: .documentMoved, object: url, userInfo: ["to": new])
             return true
         } catch {
-            Session.desktop.toast("Không đổi được tên: \(error.localizedDescription)")
+            Session.notify("Không đổi được tên: \(error.localizedDescription)")
             return false
         }
     }

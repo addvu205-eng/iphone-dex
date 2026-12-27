@@ -234,11 +234,26 @@ extension AppTests {
         try ban.chup("9-trang-web")
         let phone = try #require(Session.phone?.view.window), connected = Session.isConnected
         defer { Session.isConnected = connected }
-        for value in [false, true] {
-            Session.isConnected = value
+        let screen = try #require(Session.phone)
+        Session.isConnected = false
+        for (i, name) in ["10-iphone-trang-chu", "12-iphone-file", "13-iphone-ghi-chu", "14-iphone-cai-dat"].enumerated() {
+            screen.home.selectedIndex = i
             try await Task.sleep(for: .seconds(1))
-            try ban.chup(value ? "11-iphone-touchpad" : "10-iphone-huong-dan", phone)
+            try ban.chup(name, phone)
         }
+        let notes = try #require(screen.home.viewControllers?[2] as? UINavigationController)
+        screen.home.selectedIndex = 2
+        notes.pushViewController(NoteEditor(note), animated: false)
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("15-iphone-viet", phone)
+        screen.home.selectedIndex = 0
+        screen.browse(URL(string: "https://vi.wikipedia.org/")!)
+        try await Task.sleep(for: .seconds(8))
+        try ban.chup("16-iphone-trang-web", phone)
+        screen.closePage()
+        Session.isConnected = true
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("11-iphone-touchpad", phone)
         // Đủ năm nút, nút nào cũng bấm được, kể cả trên iPhone 15 (rộng 393, trừ lề 24)
         let row = try #require(find(UIButton.self, in: phone) { $0.accessibilityLabel == "Mở trên iPhone" }?.superview)
         #expect(row.subviews.count == 5 && row.subviews.allSatisfy { $0.bounds.width >= 44 })

@@ -43,9 +43,9 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     var isAppLoad = false
     private var observers: [NSKeyValueObservation] = []
 
-    init(configuration: WKWebViewConfiguration? = nil) {
+    init(configuration: WKWebViewConfiguration? = nil, onPhone: Bool = false) {
         isPopup = configuration != nil
-        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 640), configuration: configuration ?? PageScript.makeConfiguration())
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 640), configuration: configuration ?? PageScript.makeConfiguration(onPhone: onPhone))
         super.init()
         Self.all.add(self)
         webView.navigationDelegate = self
@@ -112,19 +112,21 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(
-        _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
-        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
+        _ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences,
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
+        // Đăng nhập Google chỉ dùng một cấu hình đã chọn (research.md, quyết định 15), kể cả từ trang bản di động
+        if action.targetFrame?.isMainFrame == true, action.request.url?.host() == "accounts.google.com" { preferences.preferredContentMode = .desktop }
         // `<a download>` của trang tự tạo thường là blob, không đi qua bước chặn scheme
         if action.shouldPerformDownload, ["http", "https", "blob", "data"].contains(action.request.url?.scheme?.lowercased()) {
-            return decisionHandler(.download)
+            return decisionHandler(.download, preferences)
         }
         let decision = Self.decide(
             url: action.request.url, method: action.request.httpMethod,
             isMainFrame: action.targetFrame?.isMainFrame ?? true, type: action.navigationType, from: host,
             // Mở cửa sổ mới (khung đích nil) thì `createWebViewWith` lo; trang bật lên mà tải lại thì đứt nối với trang mẹ
             isAppLoad: isAppLoad || isPopup || action.targetFrame == nil)
-        decisionHandler(decision == .allow ? .allow : .cancel)
+        decisionHandler(decision == .allow ? .allow : .cancel, preferences)
         if decision == .load { load(action.request) }
     }
 

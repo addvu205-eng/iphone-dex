@@ -97,7 +97,7 @@ final class SettingsView: UIView, WindowContent {
             guard yes else { return }
             Task {
                 await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
-                Session.desktop.toast("Đã xóa dữ liệu web.")
+                Session.notify("Đã xóa dữ liệu web.")
             }
         }
     }

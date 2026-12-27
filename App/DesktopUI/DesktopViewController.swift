@@ -119,8 +119,6 @@ final class DesktopViewController: UIViewController {
         search.find = { [weak self] in self?.results(for: $0) ?? [] }
         search.onClose = { [weak self] in self?.closeSearch() }
         keyboard.onShortcut = { [weak self] in self?.shortcut($0) ?? false }
-        Downloads.shared.onNotice = { [weak self] in self?.toast($0) }
-        Downloads.shared.onFinish = { [weak self] in self?.downloaded($0) }
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.drawWallpaper() }
         applyPreferences()
     }
@@ -185,7 +183,8 @@ final class DesktopViewController: UIViewController {
     func updatePreferences(_ change: (inout DesktopPreferences) -> Void) {
         change(&preferences)
         applyPreferences()
-        relayout()
+        // Đổi cài đặt trên iPhone khi chưa nối màn hình: dựng desktop lúc này sẽ co cửa sổ theo cỡ iPhone
+        if isViewLoaded { relayout() }
         scheduleSave()
     }
 
@@ -329,7 +328,7 @@ final class DesktopViewController: UIViewController {
         }
     }
 
-    private func downloaded(_ url: URL) {
+    func downloaded(_ url: URL) {
         NotificationCenter.default.post(name: .documentsChanged, object: nil)
         toast("Đã tải “\(url.lastPathComponent)” vào mục Tải về.")
         if FileName.kind(of: url.lastPathComponent) == .pdf { openFile(url) }
@@ -806,7 +805,7 @@ final class DesktopViewController: UIViewController {
     private func saveLayout() {
         saveTimer?.invalidate()
         saveTimer = nil
-        guard state.screenSize.width > 0 else { return }
+        guard state.screenSize.width > 0 || state.windows.isEmpty else { return }
         do { try store.save(DesktopLayout(state: state, preferences: preferences)) } catch { toast("Không lưu được bố cục: \(error.localizedDescription)") }
     }
 

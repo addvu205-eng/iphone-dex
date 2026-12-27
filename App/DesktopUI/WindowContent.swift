@@ -41,4 +41,6 @@ extension WindowContent {
     static var desktop = DesktopViewController()
     static weak var phone: PhoneViewController?
     static var isConnected = false { didSet { phone?.connectionChanged() } }
+    /// Báo ở nơi người dùng đang nhìn.
+    static func notify(_ text: String) { if isConnected { desktop.toast(text) } else { phone?.toast(text) } }
 }

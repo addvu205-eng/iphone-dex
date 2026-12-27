@@ -20,6 +20,7 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
         observer = NotificationCenter.default.addObserver(forName: UIScreen.modeDidChangeNotification, object: screen, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { if let window = self?.window { window.frame = window.windowScene?.screen.bounds ?? window.frame } }
         }
+        window.layoutIfNeeded()  // có cỡ rồi mới mở được trang chuyển từ iPhone sang
         Session.isConnected = true
     }
 

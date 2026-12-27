@@ -48,6 +48,7 @@ App/
   AppDelegate.swift, PhoneSceneDelegate.swift
   ExternalDisplay/           vòng đời màn hình ngoài
   DesktopUI/                 thanh menu, Dock, khung cửa sổ, con trỏ, tìm nhanh
+  Phone/                     app chạm trên iPhone khi chưa cắm màn hình
   Input/                     màn iPhone, touchpad, bàn phím, chuột
   Apps/Browser|Files|Notes|Viewer|Settings/
 AppTests/                    test simulator, TrangMau/*.html

@@ -8,8 +8,9 @@ Dùng **tài khoản Google phụ**. Google báo lỗi hay cảnh báo thì dừ
 
 | | Làm gì | Đạt khi |
 |---|---|---|
-| A1 | Cài theo [hướng dẫn](cai-dat-iphone.md), mở app | Thấy "Nối iPhone với màn hình" |
+| A1 | Cài theo [hướng dẫn](cai-dat-iphone.md), mở app | Thấy trang chủ có ô tìm kiếm và bốn mục ở dưới: Trang chủ, File, Ghi chú, Cài đặt |
 | A2 | Bấm "Đăng nhập Google trên iPhone", đăng nhập, vuốt tắt hẳn app rồi mở lại | Vào được hộp thư, mở lại vẫn còn đăng nhập |
+| A3 | Gõ địa chỉ một trang ở trang chủ, xem, bấm "Xong"; viết một ghi chú bằng Telex; xem một file | Trang vừa màn hình iPhone, ghi chú tự lưu và có tên theo dòng đầu |
 
 ## B. Cắm hub và màn hình
 
@@ -18,7 +19,7 @@ Dùng **tài khoản Google phụ**. Google báo lỗi hay cảnh báo thì dừ
 | B1 | Mở app rồi cắm hub. Rút, chờ 5 giây, cắm lại, làm 10 lần | Desktop riêng hiện trong 3 giây, đủ 10 lần. Màn hình giống hệt iPhone là không đạt |
 | B2 | Vuốt con trỏ khắp màn hình, vào 4 góc | Con trỏ theo tay, không trễ thấy rõ, không mất |
 | B3 | Mở Google, nhấp ô tìm kiếm, gõ Telex `thowif tieets haf nooij`, xóa chữ cuối, gõ lại | Ra đúng `thời tiết hà nội`, bàn phím không tự tắt |
-| B4 | Mở Gmail và YouTube | Đúng tài khoản đã đăng nhập ở A2 |
+| B4 | Mở Gmail và YouTube; mở ghi chú đã viết ở A3 | Đúng tài khoản đã đăng nhập ở A2, ghi chú còn nguyên |
 | B5 | Mở một video YouTube: tiếng, tua, toàn màn hình | Chạy trong cửa sổ, con trỏ nằm trên, `Esc` thoát toàn màn hình |
 | B6 | Mở Facebook, VnExpress, Shopee, Google Maps: nhấp, cuộn, gõ | Dùng được. Trang nào không chịu thì thử "Mở trên iPhone" |
 | B7 | Mở hai trang, kéo một cái sát trái, một cái sát phải; thu nhỏ rồi mở lại từ Dock | Chia đôi màn hình, mở lại còn nguyên |

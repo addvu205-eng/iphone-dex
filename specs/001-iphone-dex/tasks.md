@@ -125,6 +125,7 @@
 - [ ] T061 [P] **KIEM** Rà trợ năng và cổng chất lượng lần cuối, ghi vào `specs/001-iphone-dex/ket-qua/giai-doan-4.md`; sau T060
 - [ ] T062 [P] **BUILD** Cập nhật `docs/cai-dat-iphone.md` theo lỗi đã gặp; sau T060
 - [ ] T063 **GIÁM ĐỐC** Cập nhật đồ thị `graphify-out/`, rà ponytail, giao bản cuối; sau T061, T062
+- [x] T064 **NHAP** App chạm trên iPhone khi chưa cắm màn hình (FR-030): trang chủ, File, Ghi chú, Cài đặt trong `App/Phone/`, test trong `AppTests/IphoneTests.swift`; sau T059
 
 ## Thứ tự và song song
 
