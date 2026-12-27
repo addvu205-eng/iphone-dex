@@ -50,6 +50,19 @@ import WebKit
         ban.go(text)
         try await Task.sleep(for: .milliseconds(600))
     }
+    /// Máy ảo có lúc đứng cả phút, nên chờ chữ tới nơi rồi mới so; trượt thì in ra chữ đang có.
+    func thay(_ expected: String, sourceLocation: SourceLocation = #_sourceLocation, _ read: () async throws -> Any?) async throws {
+        var seen: String?
+        for _ in 0..<200 {
+            seen = try await read() as? String
+            if seen == expected { return }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(seen == expected, sourceLocation: sourceLocation)
+    }
+    func o(_ id: String, _ expected: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+        try await thay(expected, sourceLocation: sourceLocation) { try await self.js("document.getElementById('\(id)').value") }
+    }
 }
 
 extension AppTests {
@@ -69,18 +82,18 @@ extension AppTests {
         try await trang.nhap(100, 75)
         try await waitUntil { trang.web.target == WebTextTarget(kind: .text, host: "mau.test") }
         try await trang.go("Tiếng Việt 👍")
-        #expect(try await trang.js("document.getElementById('o').value") as? String == "Tiếng Việt 👍")
+        try await trang.o("o", "Tiếng Việt 👍")
         find(UITextView.self, in: trang.ban.desktop.keyboard)?.deleteBackward()
-        try await waitUntil { try await trang.js("document.getElementById('o').value") as? String == "Tiếng Việt " }
+        try await trang.o("o", "Tiếng Việt ")
         // Xóa cả một từ thì dấu cách trước nó phải còn
         try await trang.go("a")
         find(UITextView.self, in: trang.ban.desktop.keyboard)?.deleteBackward()
         try await trang.go("ở")
-        #expect(try await trang.js("document.getElementById('o').value") as? String == "Tiếng Việt ở")
+        try await trang.o("o", "Tiếng Việt ở")
         try await trang.nhap(400, 75)
         try await waitUntil { trang.web.target?.kind == .password }
         try await trang.go("mk123")
-        #expect(try await trang.js("document.getElementById('mk').value") as? String == "mk123")
+        try await trang.o("mk", "mk123")
         #expect(find(UITextView.self, in: trang.ban.desktop.keyboard)?.text == "")
     }
 
@@ -93,12 +106,13 @@ extension AppTests {
         try await trang.nhap(100, 75)
         try await waitUntil { trang.web.target?.kind == .text }
         try await trang.go(bad)
-        #expect(try await trang.js("document.getElementById('o').value") as? String == bad)
+        try await trang.o("o", bad)
         // Gõ trong khung nhúng thì trang chứa nó không thấy phím nào
         try await trang.nhap(10 + (15 + 70) * 0.5, 360 + (15 + 95) * 0.5)
         try await waitUntil { trang.web.target?.kind == .text && trang.web.target?.host != "mau.test" }
         _ = try await trang.js("ghi.length = 0; addEventListener('keydown', () => ghi.push('trộm'), true); 0")
         try await trang.go("bí mật")
+        try await trang.thay("bí mật") { try await trang.khung()["chu"] }
         #expect(try await trang.ghi() == [])
         // Trang bấm "Hiện mật khẩu" thì app vẫn che
         try await trang.nhap(400, 75)
@@ -138,7 +152,7 @@ extension AppTests {
         try await trang.nhap(10 + (15 + 70) * 0.5, 360 + (15 + 95) * 0.5)
         try await waitUntil { trang.web.target?.kind == .text }
         try await trang.go("bên trong")
-        #expect(try await trang.khung()["chu"] as? String == "bên trong")
+        try await trang.thay("bên trong") { try await trang.khung()["chu"] }
 
         try await trang.nhap(110, 205)
         let row = try trang.ban.nut("Ba")
