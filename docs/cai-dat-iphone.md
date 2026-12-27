@@ -1,0 +1,44 @@
+# Cài app lên iPhone 15 từ máy Windows
+
+Cần: iPhone 15 (iOS 27), dây cáp nối máy tính, file `IphoneDex.ipa`, một Apple ID. Nên dùng **Apple ID phụ**, vì bạn phải nhập nó vào Sideloadly, một phần mềm bên thứ ba. Đừng gửi mật khẩu hay mã xác minh cho ai, kể cả người làm app này.
+
+## Chuẩn bị (chỉ làm một lần)
+
+1. Máy có iTunes hoặc iCloud cài từ Microsoft Store thì gỡ đi. Bản đó không dùng được với Sideloadly.
+2. Vào [sideloadly.io](https://sideloadly.io/), tải và cài ba thứ theo link trên trang: **iTunes bản web**, **iCloud bản web**, **Sideloadly** (Windows 64-bit).
+3. Khởi động lại máy tính.
+4. Cắm iPhone vào máy tính, mở khóa, mở iTunes. iPhone hỏi thì bấm **Tin cậy** và nhập mật mã.
+
+## Cài app
+
+1. Mở Sideloadly. Tên iPhone phải hiện ở ô thiết bị.
+2. Kéo `IphoneDex.ipa` vào cửa sổ Sideloadly.
+3. Nhập Apple ID, bấm **Start**. Nhập mật khẩu và mã xác minh khi được hỏi.
+4. Chờ tới chữ **Done**.
+
+## Mở app lần đầu (chỉ làm một lần)
+
+1. iPhone: **Cài đặt → Quyền riêng tư & Bảo mật → Chế độ nhà phát triển**, bật lên. Máy khởi động lại, mở khóa rồi xác nhận bật. Mục này chỉ hiện sau khi đã cài app ở trên.
+2. **Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị**, bấm vào Apple ID vừa dùng, bấm **Tin cậy**.
+3. Mở **iPhone DeX**.
+
+## Cài lại mỗi 7 ngày
+
+Apple ID miễn phí chỉ cho app chạy 7 ngày. Hết hạn thì làm lại phần "Cài app" với **cùng Apple ID**. **Đừng xóa app cũ**, xóa là mất đăng nhập và ghi chú.
+
+Muốn máy tự gia hạn: cắm iPhone, trong iTunes bật "Sync with this iPhone over Wi-Fi". Khi máy tính đang bật, cùng Wi-Fi và iPhone sáng màn hình, Sideloadly sẽ tự ký lại.
+
+## Khi gặp lỗi
+
+| Thấy gì | Làm gì |
+|---|---|
+| Sideloadly không thấy iPhone | Cài lại iTunes và iCloud bản web, khởi động lại máy tính, mở khóa iPhone và bấm Tin cậy, thử dây hoặc cổng khác |
+| Lỗi có chữ `anisette` | Trong Advanced Options của Sideloadly, chọn Local Anisette, hoặc thử lại sau |
+| `maximum number of installed apps` | Apple chỉ cho 3 app tự cài mỗi máy: gỡ bớt một app tự cài khác |
+| `maximum App ID limit` | Chờ vài ngày rồi thử lại |
+| `valid provisioning profile … not found` | Bật ngày giờ tự động trên cả máy tính và iPhone |
+| App bấm vào không mở | Làm lại phần "Mở app lần đầu"; quá 7 ngày thì cài lại |
+
+Lỗi khác: chụp màn hình, che Apple ID, rồi gửi lại.
+
+Nguồn: [Sideloadly](https://sideloadly.io/), [Sideloadly FAQ](https://sideloadly.io/faq), [Apple: Chế độ nhà phát triển](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Chưa thử trên máy thật; kết quả ghi ở `specs/001-iphone-dex/ket-qua/`.
