@@ -24,7 +24,7 @@ normal ⇄ maximized ⇄ snappedLeft/Right     vào trạng thái bám: giữ re
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
 | `screenSize` | `CGSize` | > 0; giá trị khác bị bỏ qua |
-| `topInset`, `bottomInset` | `CGFloat` | US1: 0. Từ US2: 29·u và (cỡ Dock + 41)·u; Dock tự ẩn thì đáy là 0 |
+| `topInset`, `bottomInset` | `CGFloat` | US1: 0. Từ US2: 29·u và (cỡ Dock + 39)·u; Dock tự ẩn thì đáy là 0 |
 | `windows` | `[DesktopWindow]` | Thứ tự là lớp, cuối mảng nằm trên cùng |
 | `activeWindowID` | `UUID?` | Cửa sổ không thu nhỏ trên cùng, hoặc `nil` |
 | `cursor` | vị trí, độ nhạy | Vị trí luôn trong màn hình; độ nhạy 0,4 đến 2,5 |
@@ -55,4 +55,4 @@ normal ⇄ maximized ⇄ snappedLeft/Right     vào trạng thái bám: giữ re
 
 ## Ghi chú
 
-File `.txt` UTF-8 trong `Documents`; tên file là tên ghi chú, lần sửa cuối là ngày của file. Ghi nguyên tử, chậm nhất 1 giây sau khi sửa và khi app vào nền. File không đọc được dạng UTF-8 thì chỉ xem, không ghi.
+File `.txt` UTF-8 trong `Documents/Ghi chú`; tên file là tên ghi chú (chưa đặt thì lấy dòng đầu, một lần), lần sửa cuối là ngày của file. Ghi nguyên tử, chậm nhất 1 giây sau khi sửa và khi app vào nền. File không đọc được dạng UTF-8 thì chỉ xem, không ghi.

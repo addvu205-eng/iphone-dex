@@ -45,7 +45,7 @@
 - [ ] T016 [P] [US1] **NHAP** Cử chỉ touchpad (FR-002) và trợ năng trong `DesktopCore/Sources/DesktopCore/Input/Touchpad.swift` và `App/Input/TouchpadView.swift`; sau T007, T013 (N03)
 - [ ] T017 [P] [US1] **NHAP** Bàn phím, Telex (FR-006), ô bảo mật và tên miền đang nhận chữ (FR-026) trong `App/Input/KeyboardInput.swift`; sau T007, T013 (N04)
 - [ ] T018 [P] [US1] **NHAP** Nhấp và cuộn view của app trong `App/Input/NativePointer.swift`; sau T007, T013 (N05)
-- [ ] T019 [US1] **LOI** Desktop nền trơn, một cửa sổ, con trỏ ở cửa sổ hệ thống riêng, tỉ lệ `u`, trong `App/DesktopUI/DesktopViewController.swift` và `App/DesktopUI/CursorView.swift`; sau T014, T018
+- [ ] T019 [US1] **LOI** Desktop nền trơn, một cửa sổ, con trỏ trên cùng, tỉ lệ `u`, trong `App/DesktopUI/DesktopViewController.swift` và `App/DesktopUI/CursorView.swift`; sau T014, T018
 - [ ] T020 [US1] **NHAP** Bản thử nhanh ở nhánh riêng, không ghép: màn hình ngoài, một trang web, bàn phím, một tấm kính, trong `App/ExternalDisplay/`; sau T015, T017 (N06, W02)
 - [ ] T021 [US1] **BẠN** Chạy bản thử nhanh: desktop có hiện, bàn phím và focus có sống chung, Telex, kính; ghi vào `specs/001-iphone-dex/ket-qua/giai-doan-0.md`; sau T020
 - [ ] T022 [P] [US1] **WEB** Tìm phần tử, nhấp, nhấp phải, hover, kéo, qua iframe và shadow (FR-005) trong `App/Apps/Browser/page.js`; sau T009, T013 (W03)

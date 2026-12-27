@@ -22,6 +22,27 @@ Cần: iPhone 15 (iOS 27), dây cáp nối máy tính, file `IphoneDex.ipa`, m�
 2. **Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị**, bấm vào Apple ID vừa dùng, bấm **Tin cậy**.
 3. Mở **iPhone DeX**.
 
+## Dùng app
+
+1. **Đăng nhập Google trước, ngay trên iPhone.** Mở app khi chưa cắm màn hình, bấm "Đăng nhập Google trên iPhone", chạm và gõ như bình thường, xong bấm "Xong". Google báo lỗi thì dừng, chụp màn hình gửi lại, đừng thử quá 2 lần.
+2. Cắm hub vào iPhone, nối HDMI sang màn hình. Desktop tự hiện, iPhone thành touchpad.
+
+| Muốn | Làm trên iPhone |
+|---|---|
+| Di con trỏ, nhấp | Một ngón di, chạm một cái |
+| Nhấp phải | Chạm hai ngón |
+| Cuộn | Hai ngón vuốt |
+| Kéo cửa sổ, bôi đen chữ | Chạm một cái rồi chạm lại và giữ kéo ngay |
+| Chia đôi màn hình | Kéo cửa sổ sát mép trái hoặc phải |
+| Gõ chữ | Nhấp vào ô trên màn hình, bàn phím tự hiện; nút `⌨` ẩn hoặc hiện lại |
+| Trang không chịu nhận con trỏ | "Mở trên iPhone", chạm trực tiếp, xong bấm "Xong" |
+
+Bàn phím rời: `⌘K` tìm nhanh, `⌥Tab` đổi cửa sổ, `⌘W` đóng, `⌘M` thu nhỏ, `⌘T` tab mới, `⌘L` thanh địa chỉ, `⌘R` tải lại, `⌘N` cửa sổ hoặc ghi chú mới, `⌘,` cài đặt.
+
+Chuột rời: nối xong mà con trỏ không chạy thì bật **Cài đặt → Trợ năng → Cảm ứng → AssistiveTouch** trên iPhone.
+
+File tải về và ghi chú nằm trong app Tệp của iPhone, mục **Trên iPhone → iPhone DeX**.
+
 ## Cài lại mỗi 7 ngày
 
 Apple ID miễn phí chỉ cho app chạy 7 ngày. Hết hạn thì làm lại phần "Cài app" với **cùng Apple ID**. **Đừng xóa app cũ**, xóa là mất đăng nhập và ghi chú.

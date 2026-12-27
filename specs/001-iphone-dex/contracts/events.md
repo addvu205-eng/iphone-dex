@@ -33,61 +33,23 @@ public struct WebTextTarget: Equatable, Sendable {       // password, code → �
 }
 ```
 
-## Desktop (`App/DesktopUI`, vai LOI)
+## Phía app
 
-```swift
-final class DesktopViewController: UIViewController {    // một đối tượng, sống suốt đời app
-    func handle(_ input: PointerInput)                   // NHAP gọi
-    func handle(shortcut: KeyPress) -> Bool              // ⌥Tab, ⌘W
-    func displayDisconnected()                           // hủy kéo, giữ nguyên cửa sổ
-    var onKeyboardTarget: ((KeyboardTarget?) -> Void)?   // cửa sổ đang dùng đổi chỗ nhận chữ
-    var onPhoneRequest: ((UIViewController) -> Void)?    // hộp hỏi, chọn file
-    var onOpenOnPhone: ((BrowserView) -> Void)?
-}
-protocol WindowContent: UIView {                         // BrowserView, ghi chú, file, trình xem, cài đặt
-    var title: String { get }
-    var onChange: (() -> Void)? { get set }
-    var onKeyboardTarget: ((KeyboardTarget?) -> Void)? { get set }
-    func pointer(_ event: PointerEvent)
-    func scroll(by delta: CGPoint, at point: CGPoint)
-}
-```
+Chữ ký thật nằm trong code, không chép lại ở đây:
 
-`WindowContent` là protocol duy nhất: có năm loại nội dung thật và desktop phải gọi chúng như nhau. View tự viết chuyển `pointer`, `scroll` cho `NativePointer`.
+| Hợp đồng | Ở đâu |
+|---|---|
+| Touchpad, chuột, AssistiveTouch → desktop: `send(_: PointerInput)` | `App/DesktopUI/DesktopViewController.swift` |
+| Desktop → nội dung cửa sổ: `WindowContent`, năm loại nội dung | `App/DesktopUI/WindowContent.swift` |
+| Desktop → view của app: `NativePointer`, `DexControl` | `App/Input/NativePointer.swift`, `App/DesktopUI/Kit.swift` |
+| Bàn phím → nơi nhận chữ: `KeyboardTarget` | `App/Input/KeyboardInput.swift` |
+| Hộp hỏi, chọn file trên iPhone: `PhonePrompts` | `App/Input/PhonePrompts.swift` |
+| Swift ↔ trang: `dex.pointer/wheel/edit/key/choose/show/fullscreen`, tin `dexFocus`, `dexFullscreen` | `App/Apps/Browser/WebTab.swift`, `App/Apps/Browser/page.js` |
 
-## Nhập liệu (`App/Input`, vai NHAP)
+Quy tắc của đường Swift ↔ trang:
 
-```swift
-enum KeyboardTarget {
-    case web(WebTextTarget, onEdit: (TextEdit) -> Void, onKey: (KeyPress) -> Void)
-    case native(UITextView, onChange: (String) -> Void, onReturn: (() -> Void)?)
-}
-final class KeyboardInput: UIView {                      // nơi duy nhất gọi makeKey() phía iPhone
-    func setTarget(_ target: KeyboardTarget?)            // nil: ẩn bàn phím
-    func reset()                                         // xóa ô ẩn; trang đổi con nháy thì gọi
-}
-final class NativePointer {
-    func handle(_ event: PointerEvent, in root: UIView) -> Bool
-    func scroll(delta: CGPoint, at point: CGPoint, in root: UIView)
-}
-```
-
-Nút trên màn hình rời gắn action vào `.touchUpInside`. Không dùng `UIMenu`, `UISwitch`, `UISlider` hay alert hệ thống ở đó, vì chúng cần chạm thật.
-
-## Trình duyệt (`App/Apps/Browser`, vai WEB)
-
-`BrowserView` theo `WindowContent`, thêm:
-
-```swift
-init(url: URL?)
-var isFullscreen: Bool { get }                           // true: mọi sự kiện đi thẳng vào web view
-var onPhoneRequest: ((UIViewController) -> Void)?
-var onOpenWindow: ((URL) -> Bool)?                       // false: đã đủ 6 trang
-func moveToPhone(_ container: UIView) async
-func returnToDesktop()
-func displayDisconnected()
-func close()
-```
-
-Nhấp, chữ và phím đi chung một hàng đợi tuần tự mỗi tab; chỉ `move` được gộp, `scroll` được cộng dồn.
-Hàm trong trang (`dex.pointer`, `dex.wheel`, `dex.edit`, `dex.key`, `dex.choose`, `dex.release`) và thông điệp `dexFocus`: `areas/trinh-duyet.md` mục 2. Dữ liệu từ trang luôn là dữ liệu lạ: sai kiểu thì bỏ.
+- Frame chính nhận điểm theo view (`px, py, w, h`), frame con nhận điểm CSS (`x, y`). Trúng khung nhúng thì trả `{child, x, y, scale}`; Swift gọi tiếp vào khung đó, tối đa 8 lớp, nhân dồn `scale`.
+- Khung nhận `down` giữ chuột tới khi `up`.
+- `edit` chỉ được xóa phần chữ app vừa gõ. Trang đã đổi ô thì trả `changed`, bàn phím bắt đầu lại từ đầu.
+- Trang không bao giờ gửi giá trị trong ô về app. Tên miền lấy từ khung phía Swift.
+- Mọi lời gọi đi qua một hàng đợi của trang: di chuột gộp lại, cuộn cộng dồn, còn lại giữ thứ tự.

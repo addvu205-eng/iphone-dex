@@ -48,7 +48,7 @@ final class KeyboardInput: UIView, UITextViewDelegate {
     /// Người dùng có thể giấu bàn phím để lấy chỗ cho touchpad.
     var showsKeyboard = true { didSet { if showsKeyboard != oldValue { refresh() } } }
     var webTarget: WebTextTarget? { if case .web(let web, _, _) = target { web } else { nil } }
-    private var isSecure: Bool { webTarget?.kind == .password }
+    private var isSecure: Bool { [.password, .code].contains(webTarget?.kind) }
 
     func setTarget(_ new: KeyboardTarget?) {
         if case .native(let view, _, _) = target {
@@ -84,10 +84,12 @@ final class KeyboardInput: UIView, UITextViewDelegate {
         field.keyboardType = switch kind {
         case .email: .emailAddress
         case .url: .URL
-        case .number, .code: .numbersAndPunctuation
+        case .number: .numbersAndPunctuation
         default: .default
         }
-        field.textContentType = kind == .code ? .oneTimeCode : kind == .email ? .username : nil
+        field.textContentType = kind == .email ? .username : nil
+        secure.keyboardType = kind == .code ? .numbersAndPunctuation : .default
+        secure.textContentType = kind == .code ? .oneTimeCode : .password
         let input: UIView? = isTyping && showsKeyboard ? nil : UIView()
         (field.inputView, secure.inputView) = (input, input)
         defer { onChange?() }
@@ -212,6 +214,8 @@ final class KeyboardInput: UIView, UITextViewDelegate {
         repeating?.invalidate()
         modifiers = presses.compactMap(\.key).map(Self.modifiers(of:)).reduce(modifiers) { $0.union($1) }
         guard field.markedTextRange == nil else { return presses }
+        // Cửa sổ có thể đã đổi cỡ: phím lên, xuống phải đi đúng dòng đang thấy
+        if case .native(let view, _, _) = target, !view.isSingleLine { field.frame.size.width = max(50, view.bounds.width) }
         return presses.filter { item in
             guard let press = item.key.flatMap(Self.press(for:)) else { return true }
             guard self.press(press) else { return true }

@@ -306,7 +306,7 @@ final class BrowserView: UIView, WindowContent {
     private var isPagePressed = false
 
     func pointer(_ event: PointerEvent) {
-        let onPage = isPagePressed || (stage.frame.contains(event.point) && message.isHidden && start.isHidden)
+        let onPage = isPagePressed || (!Session.desktop.native.isBusy && stage.frame.contains(event.point) && message.isHidden && start.isHidden)
         guard onPage, let web = usableTab else {
             usableTab?.pointer(PointerEvent(phase: .cancel, button: nil, clickCount: 0, modifiers: [], point: .zero))
             let hit = Session.desktop.native.handle(event, in: self)
@@ -365,7 +365,7 @@ final class BrowserView: UIView, WindowContent {
     func openOnPhone() {
         guard let web = usableTab, let phone = Session.phone else { return }
         web.exitFullscreen()
-        web.pointer(PointerEvent(phase: .cancel, button: nil, clickCount: 0, modifiers: [], point: .zero))
+        web.setActive(false)
         phone.show(web) { [weak self] in
             guard let self else { return }
             onPhone = nil

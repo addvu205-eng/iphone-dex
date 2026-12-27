@@ -6,6 +6,8 @@ import UIKit
     private weak var hovered: DexControl?
     private weak var pressed: DexControl?
     private weak var text: DesktopTextView?
+    /// Đang giữ một nút hoặc bôi đen chữ của app.
+    var isBusy: Bool { pressed != nil || text != nil }
 
     /// `true` khi trúng nút hoặc ô chữ.
     @discardableResult

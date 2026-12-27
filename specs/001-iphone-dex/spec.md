@@ -28,7 +28,7 @@ Người dùng cắm iPhone vào màn hình rời. Màn hình rời hiện deskt
 6. **Given** chưa cắm màn hình, **When** mở app, **Then** iPhone hiện hướng dẫn kết nối.
 7. **Given** người dùng có tài khoản Google, **When** đăng nhập trong trình duyệt của desktop, **Then** Gmail và YouTube mở đúng tài khoản, và vẫn còn đăng nhập sau khi tắt hẳn rồi mở lại app. Lần đăng nhập đầu được làm bằng cách chạm trên iPhone ("Mở trên iPhone").
 8. **Given** desktop đang hiện, **When** khóa iPhone, **Then** màn hình rời bị che; mở khóa thì desktop trở lại như cũ.
-9. **Given** trang hiện hộp hỏi, danh sách chọn hoặc chọn file, **When** người dùng trả lời trên iPhone, **Then** trang nhận câu trả lời và không bị treo.
+9. **Given** trang hiện hộp hỏi hoặc chọn file, **When** người dùng trả lời trên iPhone, **Then** trang nhận câu trả lời và không bị treo.
 
 ---
 
@@ -119,7 +119,7 @@ Người dùng chọn hình nền, chế độ sáng/tối, tìm nhanh app và f
 - **FR-008**: iPhone PHẢI không tự khóa khi đang nối màn hình rời, và trở lại bình thường khi ngắt.
 - **FR-009**: Khi chưa nối màn hình, app PHẢI hiện hướng dẫn kết nối.
 - **FR-022**: Người dùng PHẢI đăng nhập được tài khoản Google và giữ được đăng nhập giữa các lần mở app. Người dùng yêu cầu ngày 2026-12-27; đây là điều kiện đi tiếp của giai đoạn 0. Google chặn thì dừng và hỏi người dùng.
-- **FR-023**: Hộp hỏi, danh sách chọn, chọn file và menu nhấp phải của trang PHẢI hiện trên iPhone, nơi chạm được.
+- **FR-023**: Hộp hỏi và chọn file của trang PHẢI hiện trên iPhone, nơi chạm được. Danh sách chọn và menu nhấp phải PHẢI hiện ngay tại con trỏ trên màn hình rời.
 - **FR-024**: Trang xin camera, micro, vị trí PHẢI bị từ chối và báo rõ. Trang chỉ có `http` PHẢI hiện lỗi rõ, không nới bảo mật.
 - **FR-025**: Khóa iPhone PHẢI che desktop trên màn hình rời.
 - **FR-026**: iPhone PHẢI luôn hiện tên miền đang nhận chữ; chữ mật khẩu PHẢI được che và không lưu lại.

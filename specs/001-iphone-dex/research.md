@@ -9,15 +9,15 @@ Nguồn và cách kiểm nằm trong `research/` và `areas/`. File này chỉ g
 | 1 | Swift 6 cho toàn bộ app | Màn hình ngoài, WKWebView, bàn phím, kính đều là API Apple | Rust cho lõi: thêm lớp nối và bước build, app không nhanh hơn. Flutter, React Native: vẫn phải viết plugin Swift cho mọi phần khó |
 | 2 | `UIApplicationSupportsMultipleScenes = true` | Với `false` UIKit không tạo quá một scene | `false` trong `areas/build-cai-dat.md` |
 | 3 | Dùng `CGPoint`, `CGSize`, `CGRect` của Foundation trong `DesktopCore` | Có sẵn trên Linux và Windows, khỏi chuyển kiểu. Trên iOS phải thêm `import CoreGraphics` (trong `#if canImport`) thì mới so sánh được | `Point`, `Size`, `Rect` tự viết trong `areas/loi-giao-dien.md` |
-| 4 | Một cửa vào: `DesktopViewController.handle(_: PointerInput)` | Một luồng sự kiện, dễ test | Bốn hàm `pointerMoved/Down/Up/scroll` |
-| 5 | Con trỏ ở `UIWindow` riêng, mức cao hơn `.normal` | Video toàn màn hình tạo cửa sổ mới, che con trỏ nằm trong desktop | `CursorView` nằm chung cây view |
+| 4 | Một cửa vào: `DesktopViewController.send(_: PointerInput)` | Một luồng sự kiện, dễ test | Bốn hàm `pointerMoved/Down/Up/scroll` |
+| 5 | `CursorView` là view trên cùng của desktop | iPhone không có Fullscreen API; app tự làm toàn màn hình trong chính cửa sổ web nên không có cửa sổ hệ thống nào che con trỏ | `UIWindow` riêng |
 | 6 | Web chỉ nhận phần chữ thay đổi, gửi ngay cả khi đang soạn dấu | Không đọc nội dung ô về app; chữ hiện tức thì | Chờ chốt chữ rồi mới gửi |
 | 7 | `TextEdit.deleteCount` đếm UTF-16, tính theo biên `Character`, chữ NFC | Swift và JavaScript hiểu như nhau | Đếm theo `Character` |
 | 8 | Thanh địa chỉ và Ghi chú đều là `UITextView` của app, dùng `KeyboardTarget.native` | Một đường cho mọi ô của app | `addressChanged`, `TextTarget.initialText` của `areas/trinh-duyet.md` |
 | 9 | Mật khẩu và mã 2 bước dùng `UITextField` bảo mật riêng; không chặn bàn phím bên thứ ba toàn app | iOS tự đổi sang bàn phím hệ thống ở ô bảo mật | Biện pháp chặn toàn app ở M10 |
 | 10 | Khóa iPhone thì che desktop | Gmail không nằm lại trên màn hình khi rời máy. Hệ quả: video cũng bị che | Để nguyên |
 | 11 | 6 trang web sống, tính cả tab, popup, cửa sổ thu nhỏ; đủ thì từ chối | Cho tab ngủ sẽ mất chữ trong form | Tab ngủ |
-| 12 | Hộp hỏi, danh sách chọn, chọn file hiện trên iPhone | Chạm thật được, khỏi tự vẽ lại | Vẽ trên desktop |
+| 12 | Hộp hỏi, chọn file hiện trên iPhone; danh sách chọn và menu nhấp phải vẽ tại con trỏ | Hộp hỏi cần chạm và bàn phím thật; menu mà phải nhìn xuống iPhone thì không còn là desktop | Mọi thứ trên iPhone |
 | 13 | Nhấp liên kết sang tên miền khác thì hủy rồi `load` lại | Nếu không iOS mở app YouTube, Gmail và desktop biến mất | Để mặc định |
 | 14 | Đăng nhập Google lần đầu bằng chạm thật qua "Mở trên iPhone" | Sự kiện do script tạo dễ bị coi là bất thường | Bắt buộc đăng nhập bằng con trỏ |
 | 15 | Tối đa hai cấu hình thử với Google: mặc định, rồi `Safari/605.1.15 IphoneDeX/1.0` | Nêu đúng tên app, không giả danh Chrome | `customUserAgent` giả trình duyệt khác |

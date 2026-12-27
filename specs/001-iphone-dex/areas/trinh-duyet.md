@@ -1,4 +1,6 @@
 # Kế hoạch phần Trình duyệt và con trỏ trong trang web
+> **Bản kế hoạch ban đầu.** Code khác ở: danh sách chọn và menu nhấp phải vẽ trên desktop; toàn màn hình do `site.js` và `page.js` tự làm; `site.js` báo trang là máy có chuột, không cảm ứng (trừ trang đăng nhập Google). Giao thức hiện hành: `contracts/events.md`.
+
 Ngày 2026-12-27. Theo `spec.md` bản mới nhất trên `main` (có FR-022, SC-007). Đây là kế hoạch: chưa có code hay test nào.
 - **ĐÃ KIỂM CHỨNG**: có nguồn. **SUY LUẬN**: suy ra, chưa thử. **CHƯA RÕ**: phải thử trên iPhone 15.
 - `[NC n]`: mục n của `research/web-cursor.md`, nơi có nguồn và cách kiểm. `[A…]`, `[M…]`, `[G…]`: nguồn cuối file.
