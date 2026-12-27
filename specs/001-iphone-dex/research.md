@@ -26,7 +26,7 @@ Nguồn và cách kiểm nằm trong `research/` và `areas/`. File này chỉ g
 | 18 | Kính dùng `UIGlassEffect` (iOS 26+), nét dùng SF Symbols, chữ dùng font hệ thống | Đúng thứ macOS 27 dùng, có sẵn | Tự vẽ kính. Đưa ảnh, icon, hình nền của Apple vào repo |
 | 19 | Phím tắt US3 thử với web và thanh địa chỉ, thử lại với Ghi chú ở US4 | Ghi chú thuộc US4 | Dời Ghi chú lên |
 | 20 | Không cài Swift trên máy người dùng | Job Linux của CI đủ nhanh | Tải 2,1 GB |
-| 21 | Thử bằng hub Acer UC503 (HDMI 4K 30 Hz, PD 100 W, 3 cổng USB-A), ra màn hình qua HDMI | Người dùng chọn ngày 2026-12-27. Trang bán UC503 ở Mỹ ghi dùng được với iPhone 15; chưa thử thật. Kiểm trước khi có app: cắm vào, màn hình phải hiện giống iPhone | Cáp USB-C cắm thẳng: để dành khi hub không lên hình |
+| 21 | Thử bằng hub Ugreen loại HDMI 4K 60 Hz, ra màn hình qua HDMI | Người dùng chọn ngày 2026-12-27. Chưa biết mẫu cụ thể, chưa thử thật. Kiểm trước khi có app: cắm vào, màn hình phải hiện giống iPhone | Acer UC503: chỉ 4K 30 Hz. Cáp USB-C cắm thẳng: để dành khi hub không lên hình |
 | 22 | Giữ danh sách 10 trang thử chung | Người dùng chưa có việc dùng cụ thể | Chọn theo thói quen của người dùng |
 
 Người dùng giao quyết định 10 và 14 cho giám đốc ngày 2026-12-27; giữ nguyên cả hai.
@@ -44,6 +44,6 @@ Xếp theo mức có thể làm đổi hướng đi.
 | Telex của iOS sửa chữ kiểu nào | T021 | Luồng gửi phần thay đổi đúng với cả hai kiểu |
 | Kính có vẽ đúng trên màn hình rời | T021 | `UIBlurEffect` |
 | Độ trễ con trỏ | T031 | Sửa tối đa 2 vòng |
-| Hub có ra 60 Hz ở độ phân giải của màn hình (màn hình của người dùng không phải 4K; hub chỉ bị giới hạn 30 Hz ở 4K) | T021 | Đo lại ở 1080p trước khi sửa code |
+| Hub có ra 60 Hz ở độ phân giải của màn hình (iPhone 15 xuất tối đa 60 Hz) | T021 | Đo lại ở 1080p trước khi sửa code |
 | Chuột còn gửi dịch chuyển khi con trỏ iOS chạm mép | T043 | FR-014 không đạt bằng API công khai, báo người dùng |
 | 6 trang web có vừa bộ nhớ | T041 | Hạ con số |
