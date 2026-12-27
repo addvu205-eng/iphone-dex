@@ -1,0 +1,30 @@
+# Giao diện desktop
+
+Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm được. Mọi số nhân với `u = chiều rộng màn hình / 1440`. `WKWebView.pageZoom` cũng bằng `u`.
+
+| Phần | Số đo |
+|---|---|
+| Thanh menu | Cao 29, chữ 13; trái: biểu tượng của app mình, tên app đậm, menu; phải: pin, giờ `CN 27 thg 12  09:41` |
+| Cửa sổ | Bo góc 18, viền mảnh, bóng nhẹ; cỡ mở 1040×680 (web), 800×510 (file), 960×560 (ghi chú) |
+| Thanh công cụ cửa sổ | Cao 52, là vùng nắm kéo; chữ tiêu đề 15 đậm vừa |
+| Ba nút | Trái, cách mép 19; tròn 14, cách nhau 9: đóng, thu nhỏ, phóng to. Vùng nhấp tối thiểu 24. Cửa sổ không dùng thì nút xám |
+| Nhóm nút trên thanh | Viên kính cao 36, nút rộng tối thiểu 36, hình 20 |
+| Thanh bên | Rộng 158 (file), 184 (ảnh); mục cao 32, bo 8 |
+| Dock | Cách đáy 5, cao bằng cỡ hình + 30, bo 24; hình 44, cách nhau 14; chấm 4 dưới app đang mở; rê thì phóng tối đa 1,45 lần trong bán kính 120 |
+| Mép đổi cỡ | Dải 8 quanh cửa sổ, góc 16 |
+| Bám cạnh | Con trỏ cách mép trái, phải ≤ 10: nửa màn hình; chạm thanh menu: phóng to. Có khung xem trước |
+| Con trỏ | 24, đen viền trắng |
+
+| Màu | Sáng | Tối |
+|---|---|---|
+| Chữ / chữ phụ | `#1d1d1f` / `#808080` | `#ececee` / `#9a9a9f` |
+| Cửa sổ / thanh bên | `#ffffff` / `#ededec` | `#1f1f21` / `#2b2b2e` |
+| Mục đang chọn | `#d7d6d5` | `#47474b` |
+| Màu nhấn | `#0070f5` | `#0a7bff` |
+
+- **Kính:** `UIGlassEffect` cho Dock, menu, ô tìm nhanh, nhóm nút. "Giảm độ trong suốt" bật thì dùng nền đặc.
+- **Hình:** SF Symbols cho nét. Biểu tượng app là SF Symbol trên nền màu bo góc, vẽ bằng code. Trang web ghim trên Dock hiện chữ cái đầu trên nền màu. Hình nền tự vẽ. Không commit biểu tượng, hình nền, font của Apple hay logo của Google, Facebook.
+- **Tên:** Trình duyệt, File, Ghi chú, Xem file, Cài đặt. Không dùng tên Finder, Safari.
+- **Menu:** chỉ có lệnh chạy được: đóng, thu nhỏ, phóng to, chia trái/phải, danh sách cửa sổ, chép, dán. Không có mục mờ để trưng.
+- **Trợ năng:** nút có nhãn tiếng Việt; tương phản chữ ≥ 4,5:1, chữ phụ sáng `#808080` chỉ dùng cho nhãn không quan trọng, còn lại `#6b6b6b`; tôn trọng "Giảm chuyển động".
+- **Màn iPhone:** touchpad ở trên; hàng nút `⌨`, `Esc`, `Tab`, "Mở trên iPhone" cao tối thiểu 44 ở dưới; khi gõ vào web luôn hiện tên miền.
