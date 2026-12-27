@@ -14,7 +14,8 @@ Ký hiệu: **[Bạn]** là điều người dùng đã nói. **[Đề xuất]**
 ## 2. Phạm vi
 
 **Mục tiêu**
-- Cắm màn hình là hiện desktop có taskbar, cửa sổ kéo và đổi cỡ được, con trỏ.
+- [Bạn] Giao diện giống macOS mới nhất.
+- Cắm màn hình là hiện desktop có thanh menu, Dock, cửa sổ kéo và đổi cỡ được, con trỏ.
 - iPhone làm touchpad và bàn phím. Dùng thêm được chuột, bàn phím Bluetooth.
 - Có trình duyệt, file, ghi chú, trình xem PDF/ảnh/video.
 
@@ -42,14 +43,13 @@ Màn hình rời:
 
 ```
 ┌──────────────────────────────────────────────────┐
-│  ┌─ YouTube ───────── _ □ ✕ ┐                    │
-│  │ ← → ⟳  youtube.com       │  ┌─ Ghi chú ─ _□✕┐ │
-│  │                          │  │ Việc hôm nay  │ │
-│  │         (trang web)      │  │ - ...         │ │
-│  │                       ➤  │  └───────────────┘ │
-│  └──────────────────────────┘                    │
-├──────────────────────────────────────────────────┤
-│ ⊞  Web  File  Ghi chú  │ YouTube │      85%  9:41 │
+│ ◆ Trình duyệt  Tệp  Sửa  Cửa sổ     85%  CN 9:41 │
+│  ┌ ●●● ‹ ›   youtube.com ───┐                    │
+│  │                          │  ┌ ●●● Ghi chú ──┐ │
+│  │         (trang web)      │  │ Việc hôm nay  │ │
+│  │                       ➤  │  │ - ...         │ │
+│  └──────────────────────────┘  └───────────────┘ │
+│          ( Web  File  Ghi chú │ YouTube )        │
 └──────────────────────────────────────────────────┘
 ```
 
@@ -67,6 +67,9 @@ iPhone:
 └───────────────┘
 ```
 
+Số đo và màu: `specs/001-iphone-dex/contracts/ui.md`, lấy từ bản mẫu bấm được đã so với ảnh chụp macOS 27.
+Kính dùng `UIGlassEffect` có sẵn từ iOS 26. Biểu tượng nét dùng SF Symbols, chữ dùng font hệ thống; hình nền và biểu tượng app tự vẽ.
+
 Khi chưa cắm màn hình, iPhone hiện hướng dẫn kết nối.
 Màn hình iPhone không tự khóa khi đang nối.
 
@@ -76,7 +79,7 @@ Màn hình iPhone không tự khóa khi đang nối.
 |---|---|---|
 | `DesktopCore` (Swift package) | Vị trí, thứ tự, thu nhỏ, bám cạnh cửa sổ; vị trí con trỏ và gia tốc; lưu/khôi phục bố cục | Không dùng UIKit |
 | `ExternalDisplay` | Đăng ký màn hình ngoài, tạo cửa sổ hệ thống trên đó | UIKit |
-| `DesktopUI` | Vẽ desktop, taskbar, khung cửa sổ, con trỏ | DesktopCore, UIKit |
+| `DesktopUI` | Vẽ desktop, thanh menu, Dock, khung cửa sổ, con trỏ | DesktopCore, UIKit |
 | `Input` | Touchpad, chuột, bàn phím, quy về một kiểu sự kiện chung | UIKit, GameController |
 | `Apps` | Trình duyệt, File, Ghi chú, Xem file | WebKit, PDFKit, AVKit |
 
@@ -93,19 +96,19 @@ Màn hình ngoài không nhận chạm, nên app tự xử lý:
 - Sự kiện này có `isTrusted = false`, nên một số trang (captcha, đăng nhập, thanh toán) có thể từ chối. Khi đó có nút **"Mở trên iPhone"**: đưa đúng trang đó về màn hình iPhone để chạm thật, xong trả lại desktop.
 
 ### Chuột và bàn phím Bluetooth
-- `GCMouse` cho độ dịch chuyển, nút và cuộn. `GCKeyboard` hoặc `pressesBegan` cho phím.
+- `GCMouse` cho độ dịch chuyển, nút và cuộn. Phím rời đi chung ô nhận phím với bàn phím ảo; không dùng `GCKeyboard` vì nó bỏ qua bộ gõ tiếng Việt.
 - Theo mô tả của app PXS, chuột cần bật AssistiveTouch một lần. Phải kiểm tra trên máy thật.
 
 ### Đăng nhập Google (bắt buộc, chưa chắc làm được)
 - Google chặn đăng nhập OAuth trong trình duyệt nhúng và nêu tên WKWebView. Chưa rõ chính sách này áp dụng thế nào với app là trình duyệt đầy đủ; phải thử trên máy thật.
 - Thử theo thứ tự: (1) WKWebView với chế độ desktop và kho cookie lưu lâu dài; (2) khai báo app là trình duyệt tương thích Safari qua API công khai `applicationNameForUserAgent`. Không giả danh Chrome hay sản phẩm khác, vì trái chính sách Google và có thể khiến tài khoản bị cảnh báo.
 - Passkey trong WKWebView cần quyền Apple cấp riêng, nên dùng mật khẩu và xác minh 2 bước.
-- Nếu cả hai cách bị chặn: dừng và hỏi người dùng. Lựa chọn khi đó là mở dịch vụ Google trên màn hình iPhone bằng SFSafariViewController, hoặc hướng B (dùng trình duyệt của PC từ xa).
+- Nếu cả hai cách bị chặn: dừng và hỏi người dùng. Lựa chọn khi đó là mở dịch vụ Google trên màn hình iPhone bằng SFSafariViewController (desktop vẫn không đăng nhập, nên không đạt yêu cầu), hoặc hướng B (dùng trình duyệt của PC từ xa).
 
 ### Dữ liệu và lỗi
-- Ghi chú là file `.txt` trong thư mục Documents, lưu ngay khi sửa, ghi kiểu nguyên tử. Bố cục là một file JSON, hỏng thì mở desktop trống và không đụng tới ghi chú.
+- Ghi chú là file `.txt` trong thư mục Documents, lưu chậm nhất 1 giây sau khi sửa và khi app vào nền, ghi kiểu nguyên tử. Bố cục là một file JSON, hỏng thì giữ một bản sao, mở desktop trống và không đụng tới ghi chú.
 - Trang web bị hệ thống tắt vì thiếu bộ nhớ: hiện nút tải lại trong cửa sổ.
-- Giới hạn 6 cửa sổ web hoạt động cùng lúc; con số chỉnh lại sau khi đo trên iPhone 15.
+- Giới hạn 6 trang web sống cùng lúc, tính cả tab; con số chỉnh lại sau khi đo trên iPhone 15.
 
 ### Bảo mật
 - Trang web chỉ gửi được cho app các thông điệp đã định nghĩa và kiểm tra; script chạy trong content world riêng.
@@ -113,6 +116,8 @@ Màn hình ngoài không nhận chạm, nên app tự xử lý:
 - Repo là public: không commit Apple ID, chứng chỉ, file ký.
 
 ## 6. Build, test, cài đặt
+
+- [Bạn] Ngôn ngữ do Claude chọn: **Swift 6 cho toàn bộ app**, thêm một file JavaScript chạy trong trang web. Màn hình ngoài, WKWebView, bàn phím và kính đều là API Swift/Objective-C của Apple. Rust chỉ thay được `DesktopCore`, lại cần thêm lớp nối và thêm bước build.
 
 - Dự án mô tả bằng `project.yml`, XcodeGen sinh project trên máy build.
 - GitHub Actions, runner `xcode-27`, ghim Xcode 27.2. Các việc chạy song song:
@@ -127,11 +132,11 @@ Màn hình ngoài không nhận chạm, nên app tự xử lý:
 
 | # | Làm gì | Đạt khi |
 |---|---|---|
-| 0 | Thử nghiệm: desktop trống, con trỏ, một trang web, touchpad | Trên iPhone 15: hiện đúng màn hình rời, con trỏ mượt; nhấp, cuộn, gõ được trên Google, YouTube, Wikipedia; đăng nhập được tài khoản Google |
-| 1 | Cửa sổ và taskbar | Kéo, đổi cỡ, thu nhỏ, phóng to, bám cạnh; rút cáp cắm lại không mất cửa sổ |
-| 2 | Nhập liệu đầy đủ | Cử chỉ touchpad, gõ tiếng Việt, chuột và bàn phím Bluetooth |
+| 0 | Vòng 1: chỉ một trang web trên iPhone, thử cài và đăng nhập Google. Vòng 2: desktop trống, con trỏ, một trang web, touchpad, gõ tiếng Việt | Trên iPhone 15: hiện đúng màn hình rời, con trỏ mượt; nhấp, cuộn, gõ được trên Google, YouTube, Wikipedia; đăng nhập được tài khoản Google |
+| 1 | Cửa sổ, thanh menu và Dock | Kéo, đổi cỡ, thu nhỏ, phóng to, bám cạnh; rút cáp cắm lại không mất cửa sổ |
+| 2 | Thiết bị rời | Chuột và bàn phím Bluetooth, gõ Telex bằng phím rời |
 | 3 | Ứng dụng | Trình duyệt nhiều tab, File, Ghi chú, xem PDF/ảnh/video |
-| 4 | Hoàn thiện | Khôi phục bố cục, hình nền, phím tắt, chế độ tối |
+| 4 | Hoàn thiện | Khôi phục bố cục, hình nền, chế độ tối, tìm nhanh |
 
 Giai đoạn 0 là điểm quyết định. Nếu nhấp trên web không đủ dùng thì dừng lại bàn tiếp, chưa làm giai đoạn 1.
 Mỗi giai đoạn sau có kế hoạch riêng, viết khi giai đoạn trước đã đạt.
