@@ -148,7 +148,7 @@ private func near(_ a: CGRect, _ b: CGRect) -> Bool {
 
     state.setScreen(CGSize(width: 720, height: 300), topInset: 29, bottomInset: 85)
     #expect(state.windows[2].frame == state.workArea)
-    for window in state.windows { #expect(state.workArea.contains(window.frame)) }
+    for window in state.windows { #expect(state.shows(window.frame)) }
     #expect((0...720).contains(state.cursor.x))
 }
 
@@ -161,7 +161,7 @@ func vuaMoiManHinh(_ screen: (Int, Int), _ scale: Double) {
     #expect(state.screenSize.width / state.unit >= 1199 && state.screenSize.height / state.unit >= 674)
     #expect(13 * state.unit > 8)
     let id = state.open(.web, title: "", size: CGSize(width: 1040, height: 680))
-    #expect(state.workArea.insetBy(dx: -0.01, dy: -0.01).contains(state.window(id)!.frame))
+    #expect(state.shows(state.window(id)!.frame))
 }
 
 @Test func manSieuRongKhongPhongToVaCuaSoGiuCho() {
@@ -176,4 +176,11 @@ func vuaMoiManHinh(_ screen: (Int, Int), _ scale: Double) {
     state.setScreen(CGSize(width: 2560, height: 1080), scale: 0.7, topInset: 29, bottomInset: 83)
     now = state.window(id)!.frame
     #expect(abs(now.width - old.width * 0.7) < 0.01 && abs(now.midX - 1280) < 0.01)
+}
+
+private extension DesktopState {
+    /// So từng mép: `CGRect.contains` trên Linux trượt chỉ vì sai số làm tròn.
+    func shows(_ rect: CGRect) -> Bool {
+        rect.minX >= workArea.minX - 0.01 && rect.minY >= workArea.minY - 0.01 && rect.maxX <= workArea.maxX + 0.01 && rect.maxY <= workArea.maxY + 0.01
+    }
 }
