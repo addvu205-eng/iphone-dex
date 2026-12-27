@@ -18,7 +18,10 @@ import WebKit
 
 @MainActor func find<T: UIView>(_ type: T.Type, in view: UIView, where match: (T) -> Bool = { _ in true }) -> T? {
     if let view = view as? T, match(view) { return view }
-    return view.subviews.lazy.compactMap { find(type, in: $0, where: match) }.first
+    for item in view.subviews {
+        if let found = find(type, in: item, where: match) { return found }
+    }
+    return nil
 }
 
 /// Desktop 1920×1080 trong một cửa sổ thường, điều khiển đúng bằng đường của touchpad và bàn phím.
