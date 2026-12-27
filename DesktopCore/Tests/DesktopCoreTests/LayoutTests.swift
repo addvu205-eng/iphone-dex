@@ -23,6 +23,22 @@ import Testing
     #expect(restored.windows.last?.presentation == .snappedRight)
 }
 
+@Test func coGiaoDienDuocNhoVaDocDuocFileBanCu() throws {
+    var state = DesktopState(), preferences = DesktopPreferences()
+    preferences.scale = 0.85
+    state.setScreen(CGSize(width: 1920, height: 1080), scale: 0.85, topInset: 29, bottomInset: 85)
+    state.open(.files, title: "File", size: CGSize(width: 800, height: 500))
+    let data = try DesktopLayout(state: state, preferences: preferences).encoded()
+    var restored = try DesktopLayout(decoding: data).state
+    restored.setScreen(CGSize(width: 1920, height: 1080), scale: 0.85, topInset: 29, bottomInset: 85)
+    #expect(restored.windows == state.windows)
+    let old = String(decoding: data, as: UTF8.self).replacing(/"uiScale":[0-9.]+,?/, with: "").replacing(",}", with: "}")
+    #expect(!old.contains("uiScale"))
+    #expect(try DesktopLayout(decoding: Data(old.utf8)).preferences.scale == 1)
+    preferences.scale = 9
+    #expect(preferences.scale == 1.2)
+}
+
 @Test func fileHongThiNemLoi() throws {
     let good = String(decoding: try DesktopLayout(state: DesktopState(), preferences: .init()).encoded(), as: UTF8.self)
     #expect(throws: Never.self) { try DesktopLayout(decoding: Data(good.utf8)) }

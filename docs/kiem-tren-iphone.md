@@ -17,6 +17,7 @@ Dùng **tài khoản Google phụ**. Google báo lỗi hay cảnh báo thì dừ
 | | Làm gì | Đạt khi |
 |---|---|---|
 | B1 | Mở app rồi cắm hub. Rút, chờ 5 giây, cắm lại, làm 10 lần | Desktop riêng hiện trong 3 giây, đủ 10 lần. Màn hình giống hệt iPhone là không đạt |
+| B1b | Cài đặt, Giao diện, thử bốn mức "Cỡ giao diện" | Chữ đọc được từ chỗ ngồi, không có gì bị cắt ở mép; hình không méo |
 | B2 | Vuốt con trỏ khắp màn hình, vào 4 góc | Con trỏ theo tay, không trễ thấy rõ, không mất |
 | B3 | Mở Google, nhấp ô tìm kiếm, gõ Telex `thowif tieets haf nooij`, xóa chữ cuối, gõ lại | Ra đúng `thời tiết hà nội`, bàn phím không tự tắt |
 | B4 | Mở Gmail và YouTube; mở ghi chú đã viết ở A3 | Đúng tài khoản đã đăng nhập ở A2, ghi chú còn nguyên |

@@ -54,6 +54,10 @@ final class SettingsView: UIView, WindowContent {
             add("Chế độ màu", choices(names.map(\.1), selected: names.firstIndex { $0.0 == preferences.colorScheme }) { i in
                 desktop.updatePreferences { $0.colorScheme = names[i].0 }
             })
+            add("Cỡ giao diện", choices(Self.scales.map(\.1), selected: Self.scales.firstIndex { $0.0 == preferences.scale }) { i in
+                desktop.updatePreferences { $0.scale = Self.scales[i].0 }
+            })
+            note(Self.scaleNote)
             let current = Wallpaper.named(preferences.wallpaperID)
             let pictures = Wallpaper.allCases.map { item in
                 let button = PictureButton(item, dark: desktop.traitCollection.userInterfaceStyle == .dark)
@@ -91,6 +95,9 @@ final class SettingsView: UIView, WindowContent {
         }
         setNeedsLayout()
     }
+
+    static let scales = [(1.2, "Lớn"), (1.0, "Vừa"), (0.85, "Nhỏ"), (0.7, "Nhỏ nhất")]
+    static let scaleNote = "Màn 12 đến 14 inch nên chọn Lớn, 15 đến 24 inch chọn Vừa, 27 inch trở lên chọn Nhỏ hoặc Nhỏ nhất để có thêm chỗ."
 
     static func askClear() {
         PhonePrompts.confirm("Xóa dữ liệu web?", "Mọi trang, gồm cả Google, sẽ phải đăng nhập lại.", button: "Xóa", destructive: true) { yes in

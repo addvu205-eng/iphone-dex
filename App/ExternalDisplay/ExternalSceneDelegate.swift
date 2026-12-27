@@ -33,10 +33,12 @@ final class ExternalSceneDelegate: UIResponder, UIWindowSceneDelegate {
         Session.isConnected = false
     }
 
-    /// `nil`: giữ mode hệ thống chọn. Vài adapter xin 720×480 nên desktop bé và mờ;
-    /// 4K thì mỗi điểm nhỏ quá và tốn sức vẽ, nên lấy tối đa 1080 dòng.
+    /// `nil`: giữ mode hệ thống chọn. Đúng độ phân giải của màn hình thì nét nhất, tới cỡ 3440×1440 hay 2880×1800.
+    /// Màn 4K vẽ quá nặng, vài adapter lại xin 720×480 nên bé và mờ: khi đó lấy mode lớn nhất tới 1200 dòng, ưu tiên đúng tỉ lệ để hình không méo.
     static func bestMode(_ sizes: [CGSize], preferred: CGSize?) -> Int? {
-        if let preferred, (720...1200).contains(preferred.height) { return sizes.firstIndex(of: preferred) }
-        return sizes.indices.filter { (720...1080).contains(sizes[$0].height) }.max { sizes[$0].width * sizes[$0].height < sizes[$1].width * sizes[$1].height }
+        if let preferred, preferred.height >= 720, preferred.width * preferred.height <= 5_200_000 { return sizes.firstIndex(of: preferred) }
+        let usable = sizes.indices.filter { (720...1200).contains(sizes[$0].height) }
+        let shaped = usable.filter { i in preferred.map { abs(sizes[i].width / sizes[i].height - $0.width / $0.height) < 0.05 } ?? false }
+        return (shaped.isEmpty ? usable : shaped).max { sizes[$0].width * sizes[$0].height < sizes[$1].width * sizes[$1].height }
     }
 }

@@ -16,15 +16,8 @@ final class PhoneSettings: UITableViewController {
     private func rebuild() {
         let preferences = Session.desktop.preferences
         let schemes: [(ColorScheme, String)] = [(.system, "Theo iPhone"), (.light, "Sáng"), (.dark, "Tối")]
-        let scheme = UIButton(configuration: .plain())
-        scheme.showsMenuAsPrimaryAction = true
-        scheme.changesSelectionAsPrimaryAction = true
-        scheme.menu = UIMenu(children: schemes.map { value, name in
-            UIAction(title: name, state: value == preferences.colorScheme ? .on : .off) { _ in Session.desktop.updatePreferences { $0.colorScheme = value } }
-        })
-        scheme.accessibilityLabel = "Chế độ màu"
-        scheme.contentHorizontalAlignment = .trailing
-        scheme.frame.size = CGSize(width: 170, height: 34)
+        let scheme = picker("Chế độ màu", schemes, preferences.colorScheme) { value in Session.desktop.updatePreferences { $0.colorScheme = value } }
+        let scale = picker("Cỡ giao diện", SettingsView.scales, preferences.scale) { value in Session.desktop.updatePreferences { $0.scale = value } }
         let clear = cell("Xóa dữ liệu web…", nil)
         clear.selectionStyle = .default
         clear.accessibilityTraits = .button
@@ -37,7 +30,7 @@ final class PhoneSettings: UITableViewController {
         version.sizeToFit()
         sections = [
             ("Desktop trên màn hình rời", [
-                cell("Chế độ màu", scheme), wallpapers(),
+                cell("Chế độ màu", scheme), cell("Cỡ giao diện", scale), wallpapers(),
                 cell("Tốc độ con trỏ", slider("Tốc độ con trỏ", 0.4...2.5, preferences.cursorSensitivity) { value in
                     Session.desktop.updatePreferences { $0.cursorSensitivity = value }
                 }),
@@ -48,7 +41,7 @@ final class PhoneSettings: UITableViewController {
                     Session.desktop.updatePreferences { $0.dockMagnify = on }
                 }),
                 cell("Tự ẩn Dock", toggle("Tự ẩn Dock", preferences.dockAutoHide) { on in Session.desktop.updatePreferences { $0.dockAutoHide = on } }),
-            ], nil),
+            ], SettingsView.scaleNote),
             ("Trang web", [clear], "Xóa xong thì mọi trang, gồm cả Google, đều phải đăng nhập lại. Ghi chú và file không bị ảnh hưởng."),
             ("App", [cell("Bản app", version)], "App không gửi dữ liệu dùng máy đi đâu."),
         ]
@@ -63,6 +56,19 @@ final class PhoneSettings: UITableViewController {
         cell.accessoryView = control
         cell.selectionStyle = .none
         return cell
+    }
+
+    private func picker<T: Equatable>(_ name: String, _ choices: [(T, String)], _ current: T, _ change: @escaping (T) -> Void) -> UIButton {
+        let button = UIButton(configuration: .plain())
+        button.showsMenuAsPrimaryAction = true
+        button.changesSelectionAsPrimaryAction = true
+        button.menu = UIMenu(children: choices.map { value, title in
+            UIAction(title: title, state: value == current ? .on : .off) { _ in change(value) }
+        })
+        button.accessibilityLabel = name
+        button.contentHorizontalAlignment = .trailing
+        button.frame.size = CGSize(width: 170, height: 34)
+        return button
     }
 
     private func slider(_ name: String, _ range: ClosedRange<Float>, _ value: Double, _ change: @escaping (Double) -> Void) -> UISlider {

@@ -28,6 +28,8 @@ Cần: iPhone 15 (iOS 27), dây cáp nối máy tính, file `IphoneDex.ipa`, m�
 2. Chưa cắm màn hình thì dùng ngay trên iPhone: tìm và mở trang web, xem file, viết ghi chú, đổi cài đặt. Mọi thứ dùng chung với desktop.
 3. Cắm hub vào iPhone, nối HDMI sang màn hình. Desktop tự hiện, iPhone thành touchpad; đang xem trang nào thì trang đó mở lại từ địa chỉ của nó trên màn hình rời.
 
+Màn hình dùng được: màn rời 21 đến 34 inch, màn di động 12 đến 18 inch, TV, miễn là có cổng HDMI vào. Chữ to hay nhỏ quá thì đổi ở **Cài đặt → Cỡ giao diện**. Laptop thường **không** làm màn hình cho iPhone được: cổng HDMI của hầu hết laptop chỉ xuất hình ra.
+
 | Muốn | Làm trên iPhone |
 |---|---|
 | Di con trỏ, nhấp | Một ngón di, chạm một cái |

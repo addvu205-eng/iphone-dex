@@ -22,7 +22,7 @@ Nguồn và cách kiểm nằm trong `research/` và `areas/`. File này chỉ g
 | 14 | Đăng nhập Google lần đầu bằng chạm thật qua "Mở trên iPhone" | Sự kiện do script tạo dễ bị coi là bất thường | Bắt buộc đăng nhập bằng con trỏ |
 | 15 | Tối đa hai cấu hình thử với Google: mặc định, rồi `Safari/605.1.15 IphoneDeX/1.0` | Nêu đúng tên app, không giả danh Chrome | `customUserAgent` giả trình duyệt khác |
 | 16 | Không nới `http` | An toàn mặc định của iOS | `NSAllowsArbitraryLoadsInWebContent` |
-| 17 | Giao diện theo bố cục macOS, tỉ lệ `u = chiều rộng màn hình / 1440` | Chữ 13 pt thành khoảng 17 px ở 1080p, đọc được từ xa | Taskbar kiểu Windows 48 pt trong `areas/loi-giao-dien.md` |
+| 17 | Giao diện theo bố cục macOS, tỉ lệ `u = min(rộng / 1440, cao / 810) × cỡ giao diện` người dùng chọn, vì iOS không cho biết màn hình bao nhiêu inch | Chữ 13 pt thành khoảng 17 px ở 1080p, đọc được từ xa | Taskbar kiểu Windows 48 pt trong `areas/loi-giao-dien.md` |
 | 18 | Kính dùng `UIGlassEffect` (iOS 26+), nét dùng SF Symbols, chữ dùng font hệ thống | Đúng thứ macOS 27 dùng, có sẵn | Tự vẽ kính. Đưa ảnh, icon, hình nền của Apple vào repo |
 | 19 | Phím tắt US3 thử với web và thanh địa chỉ, thử lại với Ghi chú ở US4 | Ghi chú thuộc US4 | Dời Ghi chú lên |
 | 20 | Không cài Swift trên máy người dùng | Job Linux của CI đủ nhanh | Tải 2,1 GB |

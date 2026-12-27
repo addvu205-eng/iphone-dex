@@ -29,6 +29,8 @@ public enum HitTarget: Equatable, Sendable { case desktop, window(UUID), resize(
 /// Trạng thái desktop: cửa sổ, lớp trên dưới, con trỏ, kéo và bám cạnh. Đơn vị là point của màn hình rời.
 public struct DesktopState: Equatable, Sendable {
     public private(set) var screenSize = CGSize.zero
+    /// Cỡ giao diện người dùng chọn.
+    public private(set) var scale = 1.0
     public private(set) var topInset: CGFloat = 0
     public private(set) var bottomInset: CGFloat = 0
     /// Cuối mảng nằm trên cùng.
@@ -47,8 +49,8 @@ public struct DesktopState: Equatable, Sendable {
 
     public init(windows: [DesktopWindow] = []) { self.windows = windows }
 
-    /// Mọi số đo giao diện nhân với `unit`: 1 ở màn hình rộng 1440.
-    public var unit: CGFloat { screenSize.width / 1440 }
+    /// Mọi số đo giao diện nhân với `unit`: 1 ở màn hình 1440×810. Xét cả chiều cao để màn siêu rộng không bị phóng to quá.
+    public var unit: CGFloat { min(screenSize.width / 1440, screenSize.height / 810) * scale }
     public var workArea: CGRect {
         CGRect(x: 0, y: topInset, width: screenSize.width, height: max(0, screenSize.height - topInset - bottomInset))
     }
@@ -60,32 +62,35 @@ public struct DesktopState: Equatable, Sendable {
     // MARK: Màn hình
 
     /// Lề tính theo `unit`, nên truyền vào ở dạng chưa nhân.
-    public mutating func setScreen(_ size: CGSize, topInset: CGFloat = 0, bottomInset: CGFloat = 0) {
+    public mutating func setScreen(_ size: CGSize, scale: Double = 1, topInset: CGFloat = 0, bottomInset: CGFloat = 0) {
         guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return }
-        let old = screenSize
-        let unit = size.width / 1440
-        guard size != old || topInset * unit != self.topInset || bottomInset * unit != self.bottomInset else { return }
+        let (old, oldUnit) = (screenSize, unit)
+        (screenSize, self.scale) = (size, scale)
+        guard size != old || unit != oldUnit || topInset * unit != self.topInset || bottomInset * unit != self.bottomInset else { return }
         drag = nil
-        screenSize = size
         self.topInset = topInset * unit
         self.bottomInset = bottomInset * unit
-        if size != old {
-            let ratio = old.width > 0 ? size.width / old.width : 1
-            cursor = old.width > 0
-                ? CGPoint(x: cursor.x * ratio, y: cursor.y * size.height / old.height)
-                : CGPoint(x: size.width / 2, y: size.height / 2)
+        if size != old || unit != oldUnit {
+            let known = old.width > 0, ratio = known ? unit / oldUnit : 1
+            let (x, y) = known ? (size.width / old.width, size.height / old.height) : (1, 1)
+            cursor = known ? CGPoint(x: cursor.x * x, y: cursor.y * y) : CGPoint(x: size.width / 2, y: size.height / 2)
+            // Cỡ theo `unit`, tâm giữ đúng chỗ so với màn hình
+            func moved(_ rect: CGRect) -> CGRect {
+                let (w, h) = (rect.width * ratio, rect.height * ratio)
+                return fitted(CGRect(x: rect.midX * x - w / 2, y: rect.midY * y - h / 2, width: w, height: h))
+            }
             for i in windows.indices {
-                windows[i].frame = fitted(windows[i].frame.scaled(ratio))
-                windows[i].restoreFrame = fitted(windows[i].restoreFrame.scaled(ratio))
+                windows[i].frame = moved(windows[i].frame)
+                windows[i].restoreFrame = moved(windows[i].restoreFrame)
             }
         }
         for i in windows.indices { layout(i, as: windows[i].presentation) }
     }
 
     /// Cỡ màn hình lúc lưu bố cục, để `setScreen` co cửa sổ đúng tỉ lệ.
-    mutating func assumeScreen(_ size: CGSize) {
+    mutating func assumeScreen(_ size: CGSize, scale: Double) {
         guard size.width > 0, size.height > 0 else { return }
-        screenSize = size
+        (screenSize, self.scale) = (size, scale)
         cursor = CGPoint(x: size.width / 2, y: size.height / 2)
     }
 
@@ -288,10 +293,4 @@ public struct DesktopState: Equatable, Sendable {
 
 extension Comparable {
     func clamped(_ low: Self, _ high: Self) -> Self { max(low, min(self, high)) }
-}
-
-private extension CGRect {
-    func scaled(_ ratio: CGFloat) -> CGRect {
-        CGRect(x: minX * ratio, y: minY * ratio, width: width * ratio, height: height * ratio)
-    }
 }

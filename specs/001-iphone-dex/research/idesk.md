@@ -6,7 +6,7 @@
 
 | Họ gặp | Mình làm |
 |---|---|
-| Vài adapter và TV báo 720×480 là độ phân giải ưa thích, desktop bé và mờ | Dưới 720 dòng thì chọn mode lớn nhất tới 1080 dòng |
+| Vài adapter và TV báo 720×480 là độ phân giải ưa thích, desktop bé và mờ | Dưới 720 dòng thì chọn mode lớn nhất tới 1200 dòng, ưu tiên cùng tỉ lệ |
 | Đổi mode sau khi có cửa sổ thì cửa sổ không tự đổi cỡ | Nghe `UIScreen.modeDidChangeNotification` rồi đặt lại khung cửa sổ |
 | Trang thấy màn hình cảm ứng thì đưa bản điện thoại dù chuỗi nhận dạng là máy tính | Báo cho trang đúng thứ đang dùng: không cảm ứng, cỡ màn hình rời, có chuột. Không đụng trang đăng nhập Google |
 | iPhone không có Fullscreen API cho phần tử; video tự mở trình phát trên iPhone | Tự làm Fullscreen API: phần tử phủ trang, cửa sổ phủ desktop |

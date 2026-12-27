@@ -9,6 +9,13 @@ public struct DesktopPreferences: Codable, Equatable, Sendable {
     public var dockIconSize = 44.0 { didSet { dockIconSize = dockIconSize.clamped(32, 58) } }
     public var dockAutoHide = false
     public var dockMagnify = true
+    /// `nil` trong file của bản cũ; để bắt buộc thì bố cục đã lưu bị coi là hỏng.
+    private var uiScale: Double?
+    /// Cỡ giao diện: app không biết màn hình bao nhiêu inch nên để người dùng chọn.
+    public var scale: Double {
+        get { (uiScale ?? 1).clamped(0.7, 1.2) }
+        set { uiScale = newValue }
+    }
     public init() {}
 }
 
@@ -52,7 +59,7 @@ public struct DesktopLayout: Codable, Equatable, Sendable {
     public var state: DesktopState {
         var state = DesktopState(windows: windows)
         state.sensitivity = preferences.cursorSensitivity
-        state.assumeScreen(screenSize)
+        state.assumeScreen(screenSize, scale: preferences.scale)
         return state
     }
 }

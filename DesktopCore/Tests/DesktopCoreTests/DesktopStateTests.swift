@@ -151,3 +151,29 @@ private func near(_ a: CGRect, _ b: CGRect) -> Bool {
     for window in state.windows { #expect(state.workArea.contains(window.frame)) }
     #expect((0...720).contains(state.cursor.x))
 }
+
+/// Các cỡ màn hình rời hay gặp, từ 12 inch 3:2 tới siêu rộng 34 inch, ở mọi cỡ giao diện.
+@Test(arguments: [(1366, 768), (1920, 1080), (1920, 1200), (2160, 1440), (2560, 1440), (2560, 1600), (2560, 1080), (3440, 1440), (1280, 1024)], [0.7, 0.85, 1, 1.2])
+func vuaMoiManHinh(_ screen: (Int, Int), _ scale: Double) {
+    var state = DesktopState()
+    state.setScreen(CGSize(width: screen.0, height: screen.1), scale: scale, topInset: 29, bottomInset: 83)
+    // Đủ chỗ cho mọi thứ, chữ 13 không nhỏ hơn 8 điểm
+    #expect(state.screenSize.width / state.unit >= 1199 && state.screenSize.height / state.unit >= 674)
+    #expect(13 * state.unit > 8)
+    let id = state.open(.web, title: "", size: CGSize(width: 1040, height: 680))
+    #expect(state.workArea.insetBy(dx: -0.01, dy: -0.01).contains(state.window(id)!.frame))
+}
+
+@Test func manSieuRongKhongPhongToVaCuaSoGiuCho() {
+    var state = DesktopState()
+    state.setScreen(CGSize(width: 1920, height: 1080), topInset: 29, bottomInset: 83)
+    let id = state.open(.files, title: "", size: CGSize(width: 800, height: 500)), old = state.window(id)!.frame, unit = state.unit
+    // Rộng thêm mà cao như cũ: chữ và cửa sổ giữ cỡ, vẫn nằm giữa
+    state.setScreen(CGSize(width: 2560, height: 1080), topInset: 29, bottomInset: 83)
+    var now = state.window(id)!.frame
+    #expect(state.unit == unit && abs(now.width - old.width) < 0.01 && abs(now.midX - 1280) < 0.01)
+    // Chọn cỡ nhỏ: cửa sổ nhỏ theo, tâm không đổi
+    state.setScreen(CGSize(width: 2560, height: 1080), scale: 0.7, topInset: 29, bottomInset: 83)
+    now = state.window(id)!.frame
+    #expect(abs(now.width - old.width * 0.7) < 0.01 && abs(now.midX - 1280) < 0.01)
+}

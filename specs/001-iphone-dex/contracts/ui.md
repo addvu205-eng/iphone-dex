@@ -1,6 +1,6 @@
 # Giao diện desktop
 
-Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm được. Mọi số nhân với `u = chiều rộng màn hình / 1440`. `WKWebView.pageZoom` cũng bằng `u`.
+Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm được. Mọi số nhân với `u = min(rộng / 1440, cao / 810) × cỡ giao diện` (Lớn 1,2; Vừa 1; Nhỏ 0,85; Nhỏ nhất 0,7). `WKWebView.pageZoom` cũng bằng `u`.
 
 | Phần | Số đo |
 |---|---|

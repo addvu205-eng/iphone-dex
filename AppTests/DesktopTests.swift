@@ -182,6 +182,26 @@ extension AppTests {
         }
     }
 
+    /// Màn 14 inch 16:10, 27 inch 2K và 34 inch siêu rộng; ảnh để người xem.
+    @Test func desktopVuaCacCoManHinh() async throws {
+        for (width, height, scale, name) in [(1920.0, 1200.0, 1.2, "20-man-14-inch"), (2560, 1440, 0.85, "21-man-27-inch"), (3440, 1440, 0.85, "22-man-34-sieu-rong")] {
+            let ban = try Ban(size: CGSize(width: width, height: height))
+            defer { ban.dong() }
+            ban.desktop.open(.settings)
+            ban.nhap(try ban.nut(try #require(SettingsView.scales.first { $0.0 == scale }?.1)))
+            #expect(ban.desktop.preferences.scale == scale)
+            #expect(abs(Desk.unit - min(width / 1440, height / 810) * scale) < 0.001)
+            // Đổi cỡ xong vẫn bấm trúng: nút nằm đúng chỗ con trỏ thấy
+            ban.nhap(try ban.nut("Đóng"))
+            #expect(ban.desktop.state.windows.isEmpty)
+            ban.desktop.open(.files)
+            ban.desktop.open(.settings)
+            for window in ban.desktop.state.windows { #expect(ban.desktop.state.workArea.insetBy(dx: -0.01, dy: -0.01).contains(window.frame)) }
+            try await Task.sleep(for: .seconds(1))
+            try ban.chup(name)
+        }
+    }
+
     /// Chụp để người xem so với macOS; không so điểm ảnh.
     @Test func chupGiaoDien() async throws {
         let ban = try Ban()

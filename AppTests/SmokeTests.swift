@@ -22,6 +22,13 @@ extension AppTests {
         #expect(ExternalSceneDelegate.bestMode(sizes, preferred: sizes[3]) == 2)
         #expect(ExternalSceneDelegate.bestMode(sizes, preferred: sizes[1]) == 1)
         #expect(ExternalSceneDelegate.bestMode([sizes[3]], preferred: sizes[3]) == nil)
+        // Màn 27 inch 2K, 34 inch siêu rộng, màn di động 16 inch: đúng độ phân giải của màn
+        for size in [CGSize(width: 2560, height: 1440), CGSize(width: 3440, height: 1440), CGSize(width: 2560, height: 1600)] {
+            #expect(ExternalSceneDelegate.bestMode(sizes + [size], preferred: size) == 4)
+        }
+        // Lớn quá thì lấy mode nhỏ hơn cùng tỉ lệ, không kéo méo hình
+        let wide = [CGSize(width: 1920, height: 1200), CGSize(width: 2560, height: 1080), CGSize(width: 5120, height: 2160)]
+        #expect(ExternalSceneDelegate.bestMode(wide, preferred: wide[2]) == 1)
     }
 
     /// Hộp hỏi bị bỏ rơi hay trả lời hai lần đều làm WebKit dừng app.

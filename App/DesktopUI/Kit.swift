@@ -1,6 +1,6 @@
 import UIKit
 
-/// Mọi số đo trên màn hình rời nhân với `unit`: 1 ở màn hình rộng 1440 (contracts/ui.md).
+/// Mọi số đo trên màn hình rời nhân với `unit`: 1 ở màn hình 1440×810 (contracts/ui.md).
 @MainActor enum Desk { static var unit: CGFloat = 1 }
 extension BinaryInteger { @MainActor var u: CGFloat { CGFloat(self) * Desk.unit } }
 extension BinaryFloatingPoint { @MainActor var u: CGFloat { CGFloat(self) * Desk.unit } }

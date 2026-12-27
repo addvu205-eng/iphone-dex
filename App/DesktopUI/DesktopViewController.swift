@@ -141,9 +141,9 @@ final class DesktopViewController: UIViewController {
     private func relayout() {
         guard view.bounds.width > 0, view.bounds.height > 0 else { return }
         let oldUnit = Desk.unit
-        state.setScreen(view.bounds.size, topInset: 29, bottomInset: preferences.dockAutoHide ? 0 : preferences.dockIconSize + 39)
+        state.setScreen(view.bounds.size, scale: preferences.scale, topInset: 29, bottomInset: preferences.dockAutoHide ? 0 : preferences.dockIconSize + 39)
         Desk.unit = state.unit
-        PageScript.screen = CGSize(width: 1440, height: view.bounds.height / state.unit)
+        PageScript.screen = CGSize(width: view.bounds.width / state.unit, height: view.bounds.height / state.unit)
         let bounds = view.bounds
         wallpaper.frame = bounds
         home.frame = bounds
