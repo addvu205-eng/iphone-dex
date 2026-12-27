@@ -1,0 +1,47 @@
+name: IphoneDex
+options:
+  deploymentTarget:
+    iOS: "27.0"
+  developmentLanguage: vi
+settings:
+  SWIFT_VERSION: "6.0"
+  MARKETING_VERSION: "0.1"
+  CURRENT_PROJECT_VERSION: "1"
+packages:
+  DesktopCore:
+    path: DesktopCore
+targets:
+  IphoneDex:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: DesktopCore
+    settings:
+      # Sideloadly đổi bundle ID khi ký: code phải đọc Bundle.main.bundleIdentifier
+      PRODUCT_BUNDLE_IDENTIFIER: app.iphonedex
+      TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: iPhone DeX
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Phone
+                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).PhoneSceneDelegate
+    scheme:
+      testTargets: [IphoneDexTests]
+  IphoneDexTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [AppTests]
+    dependencies:
+      - target: IphoneDex
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
