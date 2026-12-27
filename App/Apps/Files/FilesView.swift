@@ -1,0 +1,234 @@
+import DesktopCore
+import QuickLookThumbnailing
+import UIKit
+
+final class FilesView: UIView, WindowContent {
+    var onChange: (() -> Void)?
+    var onKeyboardTarget: ((KeyboardTarget?) -> Void)?
+    private(set) var folder = Documents.root
+    private var selected: URL?
+
+    private let side = UIView(), grid = UIScrollView(), heading = UILabel(), empty = MessageView()
+    private let up = DexButton("chevron.left", name: "Thư mục cha", size: 16)
+    private let places: [(url: URL, button: DexButton)] = [
+        (Documents.root, DexButton("internaldrive", "Trên iPhone", name: "Trên iPhone", size: 13, style: .row)),
+        (Documents.downloads, DexButton("arrow.down.circle", "Tải về", name: "Tải về", size: 13, style: .row)),
+        (Documents.notes, DexButton("note.text", "Ghi chú", name: "Ghi chú", size: 13, style: .row)),
+    ]
+    private let add = DexButton("square.and.arrow.down", "Lấy từ iPhone…", name: "Lấy file từ iPhone", size: 13, style: .row)
+    private var items: [Item] = []
+
+    init(path: String?) {
+        super.init(frame: .zero)
+        Documents.prepare()
+        side.backgroundColor = .deskSidebar
+        grid.contentInsetAdjustmentBehavior = .never
+        heading.textColor = .deskText
+        [side, grid, empty, heading, up].forEach(addSubview)
+        for place in places {
+            side.addSubview(place.button)
+            place.button.action = { [weak self] in self?.open(place.url) }
+        }
+        side.addSubview(add)
+        add.action = { [weak self] in self?.importFiles() }
+        up.action = { [weak self] in self?.goUp() }
+        for name in [Notification.Name.documentMoved, .documentsChanged] {
+            NotificationCenter.default.addObserver(self, selector: #selector(reload), name: name, object: nil)
+        }
+        if let url = Documents.resolve(path), url.hasDirectoryPath { folder = url }
+        reload()
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    var title: String { isRoot ? "Trên iPhone" : folder.lastPathComponent }
+    var contentRef: String? { Documents.relative(folder) }
+    private var isRoot: Bool { Documents.relative(folder) == nil }
+    var names: [String] { items.map(\.url.lastPathComponent) }
+
+    func open(_ url: URL) {
+        if url.hasDirectoryPath {
+            (folder, selected) = (url, nil)
+            grid.setContentOffset(.zero, animated: false)
+            reload()
+            updateTarget()
+        } else {
+            Session.desktop.openFile(url)
+        }
+    }
+
+    private func goUp() { if !isRoot { open(folder.deletingLastPathComponent()) } }
+
+    @objc private func reload() {
+        if !FileManager.default.fileExists(atPath: folder.path) { folder = Documents.root }
+        let urls = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.isDirectoryKey], options: .skipsHiddenFiles)) ?? []
+        items.forEach { $0.removeFromSuperview() }
+        items = urls.sorted {
+            $0.hasDirectoryPath != $1.hasDirectoryPath
+                ? $0.hasDirectoryPath : $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+        }.map { url in
+            let item = Item(url)
+            item.action = { [weak self, weak item] in
+                self?.select(url)
+                if (item?.clicks ?? 1) == 2 { self?.open(url) }
+            }
+            grid.addSubview(item)
+            return item
+        }
+        select(items.contains { $0.url == selected } ? selected : nil)
+        empty.isHidden = !items.isEmpty
+        empty.show("folder", "Thư mục trống", "File tải từ trang web nằm ở mục Tải về. Muốn lấy file có sẵn thì nhấp “Lấy từ iPhone…”.", nil)
+        up.isEnabled = !isRoot
+        for place in places { place.button.isSelected = place.url.standardizedFileURL.path == folder.standardizedFileURL.path }
+        setNeedsLayout()
+        onChange?()
+    }
+
+    private func select(_ url: URL?) {
+        selected = url
+        for item in items { item.isSelected = item.url == url }
+    }
+
+    private func importFiles() {
+        let target = isRoot ? Documents.downloads : folder
+        PhonePrompts.files(multiple: true) { [weak self] urls in
+            for url in urls ?? [] {
+                do { try FileManager.default.moveItem(at: url, to: Documents.free(url.lastPathComponent, in: target)) } catch {
+                    Session.desktop.toast("Không lấy được “\(url.lastPathComponent)”: \(error.localizedDescription)")
+                }
+            }
+            if urls?.isEmpty == false { self?.open(target) }
+        }
+    }
+
+    // MARK: Lệnh
+
+    private func isFixed(_ url: URL) -> Bool { [Documents.notes, Documents.downloads].contains { $0.standardizedFileURL.path == url.standardizedFileURL.path } }
+
+    func pointer(_ event: PointerEvent) {
+        let hit = hitTest(event.point, with: nil)?.ancestor(Item.self)
+        if event.phase == .down, grid.frame.contains(event.point) { select(hit?.url) }
+        Session.desktop.native.handle(event, in: self)
+    }
+
+    func menu(at point: CGPoint) -> [MenuItem] {
+        guard let url = hitTest(point, with: nil)?.ancestor(Item.self)?.url else {
+            return grid.frame.contains(point) ? [MenuItem("Lấy từ iPhone…") { [weak self] in self?.importFiles() }] : []
+        }
+        let open = MenuItem("Mở") { [weak self] in self?.open(url) }
+        if isFixed(url) { return [open] }
+        return [
+            open, .line,
+            MenuItem("Đổi tên…") {
+                PhonePrompts.text("Đổi tên", "Tên mới của “\(url.lastPathComponent)”:", value: url.lastPathComponent, button: "Đổi tên") { name in
+                    if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty { Documents.rename(url, to: name) }
+                }
+            },
+            MenuItem("Xóa…") { [weak self] in self?.askDelete(url) },
+        ]
+    }
+
+    private func askDelete(_ url: URL) {
+        guard !isFixed(url) else { return }
+        let what = url.hasDirectoryPath ? "Thư mục và mọi thứ bên trong bị" : "File bị"
+        PhonePrompts.confirm("Xóa “\(url.lastPathComponent)”?", "\(what) xóa hẳn, không lấy lại được.", button: "Xóa", destructive: true) { yes in
+            if yes { Documents.remove(url) }
+        }
+    }
+
+    private func updateTarget() {
+        onKeyboardTarget?(.keys { [weak self] in self?.key($0) })
+    }
+
+    private func key(_ press: KeyPress) {
+        let index = items.firstIndex { $0.url == selected }
+        let step: Int? = switch press.key {
+        case .right: 1
+        case .left: -1
+        case .down: columns
+        case .up: -columns
+        default: nil
+        }
+        if let step, !items.isEmpty {
+            let next = max(0, min(items.count - 1, (index ?? -step) + step))
+            select(items[next].url)
+            grid.scrollRectToVisible(items[next].frame, animated: false)
+        } else if press.key == .enter, let selected {
+            open(selected)
+        } else if press.key == .backspace, press.modifiers == .command, let selected {
+            askDelete(selected)
+        } else if press.key == .backspace || press.key == .escape {
+            goUp()
+        }
+    }
+
+    func setActive(_ active: Bool) { if active { updateTarget() } }
+    func restyle() { reload() }
+    func close() { NotificationCenter.default.removeObserver(self) }
+
+    private var columns: Int { max(1, Int((grid.bounds.width - 24.u) / 116.u)) }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let width = min(170.u, bounds.width * 0.4)
+        side.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
+        for (i, place) in places.enumerated() { place.button.frame = CGRect(x: 10.u, y: 56.u + CGFloat(i) * 34.u, width: width - 20.u, height: 32.u) }
+        add.frame = CGRect(x: 10.u, y: bounds.height - 44.u, width: width - 20.u, height: 32.u)
+        up.frame = CGRect(x: width + 10.u, y: 8.u, width: 36.u, height: 36.u)
+        heading.text = title
+        heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
+        heading.frame = CGRect(x: width + 54.u, y: 0, width: max(0, bounds.width - width - 70.u), height: barHeight)
+        grid.frame = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
+        empty.frame = grid.frame
+        for (i, item) in items.enumerated() {
+            item.frame = CGRect(x: 12.u + CGFloat(i % columns) * 116.u, y: 6.u + CGFloat(i / columns) * 122.u, width: 112.u, height: 116.u)
+        }
+        grid.contentSize = CGSize(width: grid.bounds.width, height: CGFloat((items.count + columns - 1) / columns) * 122.u + 16.u)
+    }
+
+    private final class Item: DexControl {
+        let url: URL
+        private let icon = UIImageView(), label = UILabel()
+        private var isPicture = false
+
+        init(_ url: URL) {
+            self.url = url
+            super.init(frame: .zero)
+            label.text = url.lastPathComponent
+            label.numberOfLines = 2
+            label.textAlignment = .center
+            label.lineBreakMode = .byTruncatingMiddle
+            label.font = .systemFont(ofSize: 12.u)
+            label.textColor = .deskText
+            accessibilityLabel = url.lastPathComponent
+            icon.contentMode = .scaleAspectFit
+            icon.clipsToBounds = true
+            let name = url.hasDirectoryPath ? "folder.fill" : switch FileName.kind(of: url.lastPathComponent) {
+            case .pdf: "doc.richtext"
+            case .image: "photo"
+            case .video: "play.rectangle"
+            case .text: "note.text"
+            case .unsupported: "doc"
+            }
+            icon.image = symbol(name, url.hasDirectoryPath ? 50 : 42, .light)
+            icon.tintColor = url.hasDirectoryPath ? UIColor(hex: 0x45aef5) : .deskSecondary
+            addSubview(icon)
+            addSubview(label)
+            guard !url.hasDirectoryPath else { return }
+            let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 76.u, height: 64.u), scale: 2, representationTypes: .thumbnail)
+            Task { [weak self] in
+                guard let image = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).uiImage else { return }
+                self?.icon.image = image
+            }
+        }
+        override func refresh() {
+            backgroundColor = isSelected ? .deskSelection : hovered ? .deskHover : .clear
+            icon.alpha = isHighlighted ? 0.6 : 1
+        }
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            round(10.u)
+            icon.frame = CGRect(x: 18.u, y: 8.u, width: bounds.width - 36.u, height: 64.u)
+            label.frame = CGRect(x: 4.u, y: 76.u, width: bounds.width - 8.u, height: 34.u)
+        }
+    }
+}

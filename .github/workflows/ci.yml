@@ -28,11 +28,20 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/tao-project.sh
+      - run: mkdir -p build/anh
       # Build xong mới mở simulator: image này dễ treo khi làm cả hai cùng lúc
       - run: xcodebuild build-for-testing -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST" -derivedDataPath build
       - run: >-
           xcodebuild test-without-building -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST"
           -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath build/Test.xcresult
+        env:
+          TEST_RUNNER_ANH_CHUP: ${{ github.workspace }}/build/anh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anh-giao-dien
+          path: build/anh
+          retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

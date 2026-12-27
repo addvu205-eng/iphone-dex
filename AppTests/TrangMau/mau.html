@@ -1,0 +1,55 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><title>Trang mẫu</title>
+<style>
+  body { margin: 0; height: 3000px; font: 16px/20px Helvetica, Arial, sans-serif }
+  body > * { position: absolute; box-sizing: border-box; margin: 0 }
+  #nut { left: 10px; top: 10px; width: 120px; height: 40px }
+  #mo { left: 140px; top: 10px; width: 120px; height: 40px }
+  #link { left: 270px; top: 10px; width: 120px; height: 40px }
+  #o { left: 10px; top: 60px; width: 300px; height: 30px }
+  #mk { left: 320px; top: 60px; width: 200px; height: 30px }
+  #email { left: 530px; top: 60px; width: 200px; height: 30px }
+  #dai { left: 10px; top: 100px; width: 300px; height: 80px }
+  #soan { left: 320px; top: 100px; width: 300px; height: 80px; outline: 1px solid }
+  #chon { left: 10px; top: 190px; width: 200px; height: 30px }
+  #keo { left: 220px; top: 190px; width: 200px; height: 30px }
+  #bong { left: 430px; top: 190px; width: 200px; height: 40px }
+  #cuon { left: 10px; top: 240px; width: 200px; height: 100px; overflow: auto }
+  #cuon > div { height: 400px }
+  #chu { left: 220px; top: 240px; width: 400px; height: 40px }
+  #khung { left: 10px; top: 360px; width: 400px; height: 200px; border: 5px solid; padding: 10px; transform: scale(.5); transform-origin: 0 0 }
+  #form { left: 430px; top: 360px }
+</style>
+<button id="nut"><span>Nhấp</span></button><button id="mo" disabled>Tắt</button><a id="link" href="#den">Liên kết</a>
+<input id="o"><input id="mk" type="password"><input id="email" type="email">
+<textarea id="dai"></textarea><div id="soan" contenteditable></div>
+<select id="chon"><option>Một<option disabled>Hai<option>Ba</select>
+<input id="keo" type="range" min="0" max="100" value="0">
+<div id="bong"></div><div id="cuon"><div>Vùng cuộn</div></div>
+<p id="chu">Thời tiết Hà Nội hôm nay</p>
+<iframe id="khung" sandbox="allow-scripts" srcdoc="
+  <style>body{margin:0;height:900px}button,input{position:absolute;left:20px;width:100px;height:30px}button{top:20px}input{top:80px}</style>
+  <button>Trong</button><input>
+  <script>
+    const ghi = []
+    for (const t of ['mousedown','mouseup','click','input']) addEventListener(t, e => ghi.push(t))
+    addEventListener('message', e => e.source.postMessage({ ghi, chu: document.querySelector('input').value, cuon: scrollY }, '*'))
+  </script>"></iframe>
+<form id="form"><input name="q"><button>Tìm</button></form>
+<script>
+  window.ghi = []
+  const nghe = (el, ...types) => types.forEach(t => el.addEventListener(t, e => ghi.push(t + ':' + (el.id || el.tagName))))
+  nghe(document.getElementById('nut'), 'pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click', 'dblclick', 'contextmenu', 'mouseenter', 'mouseleave')
+  nghe(document.getElementById('mo'), 'mousedown', 'click')
+  for (const id of ['o', 'dai', 'soan', 'mk']) nghe(document.getElementById(id), 'focus', 'blur', 'beforeinput', 'input', 'change', 'keydown')
+  nghe(document.getElementById('chon'), 'input', 'change')
+  nghe(document.getElementById('keo'), 'input', 'change')
+  document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); ghi.push('submit') })
+  const bong = document.getElementById('bong').attachShadow({ mode: 'closed' })
+  bong.innerHTML = '<button style="width:200px;height:40px">Trong bóng</button>'
+  nghe(bong.firstChild, 'click')
+  window.hoiKhung = () => new Promise(r => {
+    addEventListener('message', e => r(e.data), { once: true })
+    document.getElementById('khung').contentWindow.postMessage(0, '*')
+  })
+  window.layGhi = () => ghi.splice(0)
+</script>

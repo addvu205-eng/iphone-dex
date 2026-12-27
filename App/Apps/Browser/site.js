@@ -1,0 +1,59 @@
+// Chạy trong world của trang. Trang đang hiện trên màn hình rời và dùng con trỏ, nên báo đúng như vậy:
+// không báo thì YouTube, Facebook… thấy màn hình cảm ứng và đưa bản điện thoại.
+(() => {
+  // Trang đăng nhập Google để nguyên bản, không đụng gì
+  if (/(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname)) return
+  const define = (target, name, get) => {
+    try { Object.defineProperty(target, name, { configurable: true, get }) } catch {}
+  }
+  define(Navigator.prototype, 'maxTouchPoints', () => 0)
+  for (const target of [window, Document.prototype, Element.prototype, HTMLElement.prototype]) {
+    for (const name of ['ontouchstart', 'ontouchmove', 'ontouchend', 'ontouchcancel']) delete target[name]
+  }
+  const { width, height } = __SCREEN__
+  for (const [name, value] of Object.entries({ width, height, availWidth: width, availHeight: height })) define(Screen.prototype, name, () => value)
+  const match = window.matchMedia
+  window.matchMedia = query => {
+    const list = match.call(window, query)
+    const found = /\((?:any-)?(pointer|hover):\s*(\w+)\)/i.exec(query)
+    if (found && /^\s*\([^()]*\)\s*$/.test(query)) define(list, 'matches', () => /^(fine|hover)$/i.test(found[2]))
+    return list
+  }
+
+  // iPhone không có Fullscreen API cho phần tử: xin app qua sự kiện, xem `page.js`
+  let current = null, waiting = null
+  const changed = target => {
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) target.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
+    window.dispatchEvent(new Event('resize'))
+  }
+  document.addEventListener('dex-fs-done', event => {
+    current = event.composedPath()[0]
+    waiting?.()
+    // Chờ cửa sổ đổi cỡ xong rồi mới báo, để trang đo đúng
+    setTimeout(() => current && changed(current), 150)
+  })
+  document.addEventListener('dex-fs-end', () => {
+    const old = current
+    current = null
+    waiting?.()
+    setTimeout(() => changed(old?.isConnected ? old : document), 150)
+  })
+  const ask = (target, type) => new Promise(resolve => {
+    waiting = resolve
+    target.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
+  })
+  // YouTube xin cho cả trang: chỉ phủ trình phát
+  const player = el => el === document.documentElement || el === document.body
+    ? document.querySelector('#movie_player, .html5-video-player, .video-js, .plyr, .jwplayer') ?? el : el
+  const enter = function () { return current ? exit() : ask(player(this), 'dex-fs-on') }
+  const exit = () => ask(document, 'dex-fs-off')
+  for (const name of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) Element.prototype[name] = enter
+  for (const name of ['webkitEnterFullscreen', 'webkitEnterFullScreen']) HTMLVideoElement.prototype[name] = enter
+  for (const name of ['webkitExitFullscreen', 'webkitExitFullScreen']) HTMLVideoElement.prototype[name] = exit
+  for (const name of ['exitFullscreen', 'webkitExitFullscreen', 'webkitCancelFullScreen']) Document.prototype[name] = exit
+  for (const name of ['fullscreenElement', 'webkitFullscreenElement', 'webkitCurrentFullScreenElement']) define(Document.prototype, name, () => current)
+  for (const name of ['fullscreenEnabled', 'webkitFullscreenEnabled']) define(Document.prototype, name, () => true)
+  define(Document.prototype, 'webkitIsFullScreen', () => !!current)
+  define(HTMLVideoElement.prototype, 'webkitSupportsFullscreen', () => true)
+  define(HTMLVideoElement.prototype, 'webkitDisplayingFullscreen', function () { return current === this })
+})()

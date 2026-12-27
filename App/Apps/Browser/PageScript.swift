@@ -1,10 +1,45 @@
+import UIKit
 import WebKit
 
-enum PageScript {
+@MainActor enum PageScript {
+    /// Trang không thấy và không gọi được script của app ở đây.
+    static let world: WKContentWorld = {
+        let configuration = WKContentWorld.Configuration()
+        configuration.jsHandleCreationEnabled = true
+        configuration.allowAccessingClosedShadowRoots = true
+        return WKContentWorld(configuration: configuration)
+    }()
+    /// Cỡ màn hình rời tính theo CSS px, báo cho trang qua `site.js`.
+    static var screen = CGSize(width: 1440, height: 810)
+    private static let router = Router()
+
     /// Chuỗi nhận dạng để nguyên mặc định; kho cookie mặc định nằm trên đĩa nên giữ được đăng nhập (FR-022).
-    @MainActor static func makeConfiguration() -> WKWebViewConfiguration {
+    static func makeConfiguration() -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
         configuration.defaultWebpagePreferences.preferredContentMode = .desktop
+        // Không có hai dòng này thì video tự mở trình phát trên iPhone
+        configuration.allowsInlineMediaPlayback = true
+        configuration.mediaTypesRequiringUserActionForPlayback = []
+        let content = configuration.userContentController
+        let size = "{ width: \(Int(screen.width)), height: \(Int(screen.height)) }"
+        content.addUserScript(WKUserScript(
+            source: source("site").replacingOccurrences(of: "__SCREEN__", with: size), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
+        content.addUserScript(WKUserScript(source: source("page"), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
+        content.add(router, contentWorld: world, name: "dexFocus")
+        content.add(router, contentWorld: world, name: "dexFullscreen")
         return configuration
+    }
+
+    private static func source(_ name: String) -> String {
+        // File nằm trong app: thiếu là lỗi build, không phải lỗi lúc chạy
+        try! String(contentsOf: Bundle.main.url(forResource: name, withExtension: "js")!, encoding: .utf8)
+    }
+
+    /// Cửa sổ bật lên dùng chung cấu hình với trang mẹ, nên tìm đúng trang theo web view gửi tin.
+    private final class Router: NSObject, WKScriptMessageHandler {
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let tab = message.webView?.navigationDelegate as? WebTab, let body = message.body as? [String: Any] else { return }
+            tab.received(message.name, body, from: message.frameInfo)
+        }
     }
 }

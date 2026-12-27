@@ -3,24 +3,36 @@ import UIKit
 import WebKit
 @testable import IphoneDex
 
-/// Chờ tối đa 20 giây cho tới khi điều kiện đúng.
-@MainActor func waitUntil(_ condition: () -> Bool) async throws {
-    for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(100)) }
-    try #require(condition())
-}
-
-@MainActor private func find<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
-    view as? T ?? view.subviews.lazy.compactMap { find(type, in: $0) }.first
-}
-
-@MainActor @Test func moAppRoiMoTrangWeb() async throws {
-    var navigation: UINavigationController? {
-        UIApplication.shared.connectedScenes
-            .compactMap { ($0.delegate as? PhoneSceneDelegate)?.window?.rootViewController as? UINavigationController }.first
+extension AppTests {
+    @Test func moAppThayHuongDanVaMoDuocTrang() async throws {
+        try await waitUntil { Session.phone?.view.window != nil }
+        let phone = try #require(Session.phone)
+        let button = try #require(find(UIButton.self, in: phone.view) { $0.configuration?.title?.hasPrefix("Đăng nhập Google") == true })
+        button.sendActions(for: .primaryActionTriggered)
+        try await waitUntil { find(WKWebView.self, in: phone.view) != nil }
+        #expect(!phone.canType)
+        phone.closePage()
+        #expect(find(WKWebView.self, in: phone.view) == nil)
+        #expect(WebTab.liveCount == 0)
     }
-    try await waitUntil { navigation?.topViewController is PhoneViewController }
-    let phone = try #require(navigation?.topViewController)
-    let button = try #require(find(UIButton.self, in: phone.view))
-    button.sendActions(for: .primaryActionTriggered)
-    try await waitUntil { navigation?.topViewController?.view is WKWebView }
+
+    @Test func chonCheDoManHinh() {
+        let sizes = [CGSize(width: 720, height: 480), CGSize(width: 1280, height: 720), CGSize(width: 1920, height: 1080), CGSize(width: 3840, height: 2160)]
+        #expect(ExternalSceneDelegate.bestMode(sizes, preferred: sizes[0]) == 2)
+        #expect(ExternalSceneDelegate.bestMode(sizes, preferred: sizes[3]) == 2)
+        #expect(ExternalSceneDelegate.bestMode(sizes, preferred: sizes[1]) == 1)
+        #expect(ExternalSceneDelegate.bestMode([sizes[3]], preferred: sizes[3]) == nil)
+    }
+
+    /// Hộp hỏi bị bỏ rơi hay trả lời hai lần đều làm WebKit dừng app.
+    @Test func hopHoiTraLoiDungMotLan() {
+        var replies: [Bool] = []
+        do {
+            let answer = PhonePrompts.Answer(false) { replies.append($0) }
+            answer(true)
+            answer(false)
+        }
+        do { _ = PhonePrompts.Answer(false) { replies.append($0) } }
+        #expect(replies == [true, false])
+    }
 }
