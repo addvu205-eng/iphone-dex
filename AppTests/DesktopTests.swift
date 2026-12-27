@@ -239,5 +239,9 @@ extension AppTests {
             try await Task.sleep(for: .seconds(1))
             try ban.chup(value ? "11-iphone-touchpad" : "10-iphone-huong-dan", phone)
         }
+        // Đủ năm nút, nút nào cũng bấm được, kể cả trên iPhone 15 (rộng 393, trừ lề 24)
+        let row = try #require(find(UIButton.self, in: phone) { $0.accessibilityLabel == "Mở trên iPhone" }?.superview)
+        #expect(row.subviews.count == 5 && row.subviews.allSatisfy { $0.bounds.width >= 44 })
+        #expect(row.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).width <= 369)
     }
 }

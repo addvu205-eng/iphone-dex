@@ -75,11 +75,14 @@ final class PhoneViewController: UIViewController {
 
     // MARK: Touchpad
 
+    /// Lề hẹp để đủ năm nút trên màn rộng 393 của iPhone 15.
+    private static let keyInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
     private func make(_ symbol: String, _ name: String, text: String? = nil, _ action: @escaping () -> Void) -> UIButton {
         var configuration = UIButton.Configuration.gray()
         configuration.image = UIImage(systemName: symbol)
         configuration.title = text
         configuration.imagePadding = 6
+        configuration.contentInsets = Self.keyInsets
         configuration.titleLineBreakMode = .byTruncatingTail
         configuration.cornerStyle = .large
         let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in action() })
@@ -106,7 +109,7 @@ final class PhoneViewController: UIViewController {
         hostLabel.lineBreakMode = .byTruncatingHead
         let escape = key("Esc", .escape), tab = key("Tab", .tab), enter = make("return", "Enter") { Session.desktop.keyboard.press(KeyPress(key: .enter)) }
         let row = UIStackView(arrangedSubviews: [keyboardButton, escape, tab, enter, pageButton])
-        row.spacing = 8
+        row.spacing = 6
         let stack = UIStackView(arrangedSubviews: [touchpad, hostLabel, row])
         stack.axis = .vertical
         stack.spacing = 10
@@ -115,7 +118,11 @@ final class PhoneViewController: UIViewController {
         padArea.addSubview(stack)
         touchpad.addSubview(hint)
         pageButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        for button in [keyboardButton, escape, tab, enter] { button.setContentHuggingPriority(.required, for: .horizontal) }
+        for button in [keyboardButton, escape, tab, enter] {
+            button.setContentHuggingPriority(.required - 1, for: .horizontal)
+            button.setContentCompressionResistancePriority(.required, for: .horizontal)
+            button.widthAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        }
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: padArea.safeAreaLayoutGuide.topAnchor, constant: 8),
             stack.leadingAnchor.constraint(equalTo: padArea.leadingAnchor, constant: 12),
@@ -131,6 +138,7 @@ final class PhoneViewController: UIViewController {
     private func key(_ title: String, _ key: Key) -> UIButton {
         var configuration = UIButton.Configuration.gray()
         configuration.title = title
+        configuration.contentInsets = Self.keyInsets
         configuration.cornerStyle = .large
         return UIButton(configuration: configuration, primaryAction: UIAction { _ in Session.desktop.keyboard.press(KeyPress(key: key)) })
     }
