@@ -202,7 +202,8 @@ final class FilesView: UIView, WindowContent {
             accessibilityLabel = url.lastPathComponent
             icon.contentMode = .scaleAspectFit
             icon.clipsToBounds = true
-            let name = url.hasDirectoryPath ? "folder.fill" : switch FileName.kind(of: url.lastPathComponent) {
+            let name = switch FileName.kind(of: url.lastPathComponent) {
+            case _ where url.hasDirectoryPath: "folder.fill"
             case .pdf: "doc.richtext"
             case .image: "photo"
             case .video: "play.rectangle"

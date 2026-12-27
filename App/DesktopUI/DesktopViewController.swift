@@ -218,7 +218,7 @@ final class DesktopViewController: UIViewController {
             item.isFullscreen = fullscreen == window.id
             let frame = item.isFullscreen ? view.bounds : window.frame
             if animated, !isNew, item.frame != frame, !item.isHidden {
-                animate(0.22) {
+                transition(0.22) {
                     item.frame = frame
                     item.layoutIfNeeded()
                 }
@@ -229,7 +229,7 @@ final class DesktopViewController: UIViewController {
                 item.isHidden = hidden
                 if !hidden {
                     item.alpha = 0
-                    animate(0.16) { item.alpha = 1 }
+                    transition(0.16) { item.alpha = 1 }
                 }
             }
         }
@@ -246,7 +246,7 @@ final class DesktopViewController: UIViewController {
             if snap.isHidden { snap.frame = CGRect(origin: state.cursor, size: .zero) }
             snap.isHidden = false
             snap.round(14.u)
-            animate(0.18) { self.snap.frame = preview.insetBy(dx: 6.u, dy: 6.u) }
+            transition(0.18) { self.snap.frame = preview.insetBy(dx: 6.u, dy: 6.u) }
         } else {
             snap.isHidden = true
         }

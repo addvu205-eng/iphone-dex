@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Hộp hỏi hiện trên iPhone, nơi chạm được (FR-023).
 @MainActor enum PhonePrompts {
     /// Trả lời đúng một lần: WebKit dừng app nếu hộp hỏi bị bỏ rơi hoặc trả lời hai lần.
-    final class Answer<T> {
+    @MainActor final class Answer<T> {
         private var reply: ((T) -> Void)?
         private let fallback: T
         init(_ fallback: T, _ reply: @escaping (T) -> Void) { (self.fallback, self.reply) = (fallback, reply) }

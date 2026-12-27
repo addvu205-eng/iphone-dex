@@ -55,7 +55,7 @@ final class DockView: UIView {
         guard point != pointer else { return }
         pointer = point
         setNeedsLayout()
-        if point == nil { animate(0.15) { self.layoutIfNeeded() } }
+        if point == nil { transition(0.15) { self.layoutIfNeeded() } }
     }
 
     func item(at point: CGPoint) -> (item: DockItem, top: CGPoint)? {

@@ -52,7 +52,7 @@ extension UIView {
     UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size.u, weight: weight))
 }
 
-@MainActor func animate(_ duration: Double = 0.2, _ changes: @escaping () -> Void, done: (() -> Void)? = nil) {
+@MainActor func transition(_ duration: Double = 0.2, _ changes: @escaping () -> Void, done: (() -> Void)? = nil) {
     guard !UIAccessibility.isReduceMotionEnabled else {
         changes()
         done?()
@@ -188,7 +188,7 @@ final class DexSlider: DexControl {
 }
 
 final class DexSwitch: DexControl {
-    var isOn: Bool { didSet { animate(0.15, layoutIfChanged) } }
+    var isOn: Bool { didSet { transition(0.15, layoutIfChanged) } }
     private let knob = UIView()
 
     init(name: String, isOn: Bool, onChange: @escaping (Bool) -> Void) {

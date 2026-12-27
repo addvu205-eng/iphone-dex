@@ -4,6 +4,10 @@ on:
   pull_request:
 permissions:
   contents: read
+# Đẩy tiếp thì bỏ lượt cũ, khỏi chờ máy macOS
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   core:
