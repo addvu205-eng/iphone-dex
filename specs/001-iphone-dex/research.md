@@ -44,6 +44,6 @@ Xếp theo mức có thể làm đổi hướng đi.
 | Telex của iOS sửa chữ kiểu nào | T021 | Luồng gửi phần thay đổi đúng với cả hai kiểu |
 | Kính có vẽ đúng trên màn hình rời | T021 | `UIBlurEffect` |
 | Độ trễ con trỏ | T031 | Sửa tối đa 2 vòng |
-| Hub chạy bao nhiêu hình/giây ở độ phân giải của màn hình (4K chỉ 30 Hz) | T021 | Đo lại ở 1080p trước khi sửa code; vẫn giật thì cần hub 4K 60 Hz |
+| Hub có ra 60 Hz ở độ phân giải của màn hình (màn hình của người dùng không phải 4K; hub chỉ bị giới hạn 30 Hz ở 4K) | T021 | Đo lại ở 1080p trước khi sửa code |
 | Chuột còn gửi dịch chuyển khi con trỏ iOS chạm mép | T043 | FR-014 không đạt bằng API công khai, báo người dùng |
 | 6 trang web có vừa bộ nhớ | T041 | Hạ con số |
