@@ -42,7 +42,7 @@ private func deltas(_ inputs: [PointerInput]) -> CGFloat {
     var pad = Touchpad()
     _ = pad.began(id: 1, at: p(0), time: 0)
     _ = pad.ended(id: 1, time: 0.1)
-    _ = pad.began(id: 1, at: p(0), time: 0.4)
+    _ = pad.began(id: 1, at: p(0), time: 0.35)
     #expect(pad.moved([1: p(5)], time: 1) == [])
     let start = pad.moved([1: p(9)], time: 1.1)
     #expect(start.first == .down(.left) && deltas(start) == 9)
