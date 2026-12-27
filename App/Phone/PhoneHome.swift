@@ -134,7 +134,7 @@ private final class PhoneStart: UIViewController {
 private final class SiteButton: UIControl {
     init(_ site: PinnedSite) {
         super.init(frame: .zero)
-        let tile = site.tile(), label = UILabel()
+        let tile = TileView(site), label = UILabel()
         label.text = site.name
         label.font = .preferredFont(forTextStyle: .caption1)
         label.adjustsFontForContentSizeCategory = true

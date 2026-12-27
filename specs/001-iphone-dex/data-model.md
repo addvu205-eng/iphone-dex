@@ -50,7 +50,7 @@ normal ⇄ maximized ⇄ snappedLeft/Right     vào trạng thái bám: giữ re
 | `wallpaperID` | `String` | Có trong danh sách; không thì hình đầu tiên |
 | `colorScheme` | `system, light, dark` | |
 | `cursorSensitivity` | `Double` | 0,4 đến 2,5 |
-| `dockIconSize` | `Double` | 32 đến 58, mặc định 44 |
+| `dockIconSize` | `Double` | 32 đến 58, mặc định 50 |
 | `scale` | `Double` | 0,7 đến 1,2, mặc định 1; file bản cũ không có thì là 1 |
 | `dockAutoHide`, `dockMagnify` | `Bool` | Mặc định `false`, `true` |
 

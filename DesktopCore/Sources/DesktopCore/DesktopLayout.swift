@@ -6,7 +6,7 @@ public struct DesktopPreferences: Codable, Equatable, Sendable {
     public var wallpaperID = ""
     public var colorScheme = ColorScheme.system
     public var cursorSensitivity = 1.0 { didSet { cursorSensitivity = cursorSensitivity.clamped(0.4, 2.5) } }
-    public var dockIconSize = 44.0 { didSet { dockIconSize = dockIconSize.clamped(32, 58) } }
+    public var dockIconSize = 50.0 { didSet { dockIconSize = dockIconSize.clamped(32, 58) } }
     public var dockAutoHide = false
     public var dockMagnify = true
     /// `nil` trong file của bản cũ; để bắt buộc thì bố cục đã lưu bị coi là hỏng.

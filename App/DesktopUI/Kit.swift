@@ -283,40 +283,67 @@ final class GlassView: UIView {
 
 // MARK: Biểu tượng
 
-/// Biểu tượng app: SF Symbol hoặc chữ cái trên nền màu. Không dùng biểu tượng của Apple hay logo.
+/// Biểu tượng bo góc: hình tự vẽ của app (nguồn ở `docs/bieu-tuong`), hoặc logo của trang trên nền trắng.
 final class TileView: UIView {
-    private let image = UIImageView()
-    private let letter = UILabel()
-    private let gradient = CAGradientLayer()
-    private let symbolName: String?
+    private let face = UIView(), image = UIImageView(), gradient = CAGradientLayer()
+    private let rim = CAGradientLayer(), rimShape = CAShapeLayer()
+    private var isLogo = false
 
-    init(symbol: String? = nil, letter text: String? = nil, picture: UIImage? = nil, colors: (UInt32, UInt32)) {
-        symbolName = picture == nil ? symbol : nil
+    init(_ kind: WindowKind) {
         super.init(frame: .zero)
-        isUserInteractionEnabled = false
-        clipsToBounds = true
-        gradient.colors = [UIColor(hex: colors.0).cgColor, UIColor(hex: colors.1).cgColor]
-        layer.addSublayer(gradient)
-        image.tintColor = .white
-        image.contentMode = picture == nil ? .center : .scaleAspectFill
-        image.image = picture
-        letter.text = picture == nil ? text : nil
-        letter.textColor = .white
-        letter.textAlignment = .center
-        addSubview(image)
-        addSubview(letter)
+        build(UIImage(named: "icon-\(kind.rawValue)"))
+    }
+
+    init(_ site: PinnedSite) {
+        super.init(frame: .zero)
+        isLogo = true
+        gradient.colors = [UIColor.white.cgColor, UIColor(hex: 0xe6eaf0).cgColor]
+        face.layer.addSublayer(gradient)
+        let logo = SiteIcons.cached(site)
+        build(logo ?? UIImage(systemName: site.symbol))
+        image.tintColor = UIColor(hex: site.color)
+        guard logo == nil else { return }
+        Task { [weak self] in
+            if let logo = await SiteIcons.load(site) { self?.image.image = logo }
+        }
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    private func build(_ picture: UIImage?) {
+        isUserInteractionEnabled = false
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.28
+        face.clipsToBounds = true
+        image.image = picture
+        image.contentMode = .scaleAspectFit
+        image.layer.minificationFilter = .trilinear  // hình 512 thu còn khoảng 60 vẫn mịn
+        face.addSubview(image)
+        // Viền sáng như mép kính
+        let low: CGFloat = isLogo ? 0 : 1, edge: [(CGFloat, CGFloat)] = [(1, 0.8), (1, 0.12), (low, 0.1), (low, isLogo ? 0.14 : 0.42)]
+        rim.colors = edge.map { UIColor(white: $0.0, alpha: $0.1).cgColor }
+        rim.locations = [0, 0.35, 0.65, 1]
+        rimShape.fillColor = nil
+        rimShape.strokeColor = UIColor.black.cgColor
+        rim.mask = rimShape
+        face.layer.addSublayer(rim)
+        addSubview(face)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        gradient.frame = bounds
-        image.frame = bounds
-        letter.frame = bounds
-        round(bounds.width * 0.225)
-        letter.font = .systemFont(ofSize: bounds.width * 0.52, weight: .semibold)
-        if let symbolName {
-            image.image = UIImage(systemName: symbolName, withConfiguration: UIImage.SymbolConfiguration(pointSize: bounds.width * 0.5, weight: .medium))
-        }
+        let width = bounds.width
+        face.frame = bounds
+        face.round(width * 0.225)
+        // Lớp vẽ tự chạy hiệu ứng khi đổi cỡ, chậm hơn hình lúc Dock phóng to
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for layer in [gradient, rim, rimShape] { layer.frame = bounds }
+        rimShape.lineWidth = width * 0.045  // nửa ngoài bị cắt theo góc bo
+        rimShape.path = UIBezierPath(roundedRect: bounds, cornerRadius: width * 0.225).cgPath
+        CATransaction.commit()
+        image.frame = isLogo ? bounds.insetBy(dx: width * 0.17, dy: width * 0.17) : bounds
+        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: width * 0.225).cgPath
+        layer.shadowRadius = width * 0.05
+        layer.shadowOffset = CGSize(width: 0, height: width * 0.03)
     }
 }

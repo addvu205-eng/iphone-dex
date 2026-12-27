@@ -462,7 +462,7 @@ private final class StartView: UIView {
     private final class Site: DexControl {
         private let tile: TileView, label = UILabel()
         init(_ site: PinnedSite) {
-            tile = site.tile()
+            tile = TileView(site)
             super.init(frame: .zero)
             label.text = site.name
             label.textAlignment = .center

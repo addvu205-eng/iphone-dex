@@ -149,6 +149,14 @@ extension AppTests {
         #expect(ban.desktop.state.windows.map(\.contentRef) == ["Tải về"])
     }
 
+    @Test func bieuTuongDuHinh() {
+        for kind in WindowKind.apps + [.viewer] { #expect(UIImage(named: "icon-\(kind.rawValue)") != nil, "\(kind)") }
+        for site in PinnedSite.all {
+            #expect(UIImage(systemName: site.symbol) != nil, "\(site.name)")
+            #expect(site.icon.hasPrefix("https://") && !site.host.isEmpty)
+        }
+    }
+
     @Test func lichXepDungThu() {
         // 1/12/2026 là thứ Ba; 1/2/2027 là thứ Hai, vừa khít bốn tuần
         #expect(CalendarView.days(of: Date(timeIntervalSince1970: 1_798_286_400)).prefix(2) == [nil, 1])
@@ -214,6 +222,8 @@ extension AppTests {
             ("Hợp đồng mẫu" as NSString).draw(at: CGPoint(x: 40, y: 40), withAttributes: [.font: UIFont.boldSystemFont(ofSize: 24)])
         }.write(to: pdf)
         defer { for url in [note, pdf] { try? FileManager.default.removeItem(at: url) } }
+        // Có mạng thì ảnh có logo thật; không có thì vẫn chụp hình tạm
+        for site in PinnedSite.all { _ = await SiteIcons.load(site) }
         try await Task.sleep(for: .seconds(1))
         try ban.chup("1-trong")
         ban.desktop.open(.files)

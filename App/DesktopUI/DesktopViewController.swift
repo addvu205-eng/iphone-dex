@@ -3,16 +3,25 @@ import UIKit
 
 /// Trang ghim trên Dock. Chỉ dùng SF Symbol hoặc chữ cái, không dùng logo.
 struct PinnedSite {
-    var name: String, url: String, colors: (UInt32, UInt32)
-    var symbol: String?
-    @MainActor func tile() -> TileView { TileView(symbol: symbol, letter: symbol == nil ? String(name.prefix(1)) : nil, colors: colors) }
+    /// `symbol` hiện tạm khi chưa tải được logo `icon`.
+    var name: String, url: String, icon: String, symbol: String, color: UInt32
     var host: String { URL(string: url)?.host() ?? "" }
     @MainActor static let all = [
-        PinnedSite(name: "Google", url: "https://www.google.com/", colors: (0x6aa4ff, 0x2f6fe4)),
-        PinnedSite(name: "Gmail", url: "https://mail.google.com/", colors: (0xff8a7a, 0xd93b30), symbol: "envelope.fill"),
-        PinnedSite(name: "YouTube", url: "https://www.youtube.com/", colors: (0xff5a5a, 0xc81010), symbol: "play.fill"),
-        PinnedSite(name: "Facebook", url: "https://www.facebook.com/", colors: (0x5b9bff, 0x1c5fd6)),
-        PinnedSite(name: "Drive", url: "https://drive.google.com/", colors: (0x57c98a, 0x188a4e), symbol: "externaldrive.fill"),
+        PinnedSite(
+            name: "Google", url: "https://www.google.com/", icon: "https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png",
+            symbol: "g.circle.fill", color: 0x2f6fe4),
+        PinnedSite(
+            name: "Gmail", url: "https://mail.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png",
+            symbol: "envelope.fill", color: 0xd93b30),
+        PinnedSite(
+            name: "YouTube", url: "https://www.youtube.com/", icon: "https://www.gstatic.com/youtube/img/branding/favicon/favicon_144x144.png",
+            symbol: "play.rectangle.fill", color: 0xc81010),
+        PinnedSite(
+            name: "Facebook", url: "https://www.facebook.com/", icon: "https://www.facebook.com/images/fb_icon_325x325.png",
+            symbol: "f.circle.fill", color: 0x1c5fd6),
+        PinnedSite(
+            name: "Drive", url: "https://drive.google.com/", icon: "https://ssl.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png",
+            symbol: "externaldrive.fill", color: 0x188a4e),
     ]
 }
 
@@ -34,15 +43,6 @@ extension WindowKind {
         case .notes: "square.and.pencil"
         case .viewer: "doc.richtext"
         case .settings: "gearshape.fill"
-        }
-    }
-    var colors: (UInt32, UInt32) {
-        switch self {
-        case .web: (0x59b7ff, 0x1467e0)
-        case .files: (0x6fd0ff, 0x1f8fe8)
-        case .notes: (0xffd75e, 0xf0a010)
-        case .viewer: (0xff9f7a, 0xe0523a)
-        case .settings: (0xa9adb5, 0x62666e)
         }
     }
     /// Cỡ mở, chưa nhân `unit`.
@@ -141,7 +141,7 @@ final class DesktopViewController: UIViewController {
     private func relayout() {
         guard view.bounds.width > 0, view.bounds.height > 0 else { return }
         let oldUnit = Desk.unit
-        state.setScreen(view.bounds.size, scale: preferences.scale, topInset: 29, bottomInset: preferences.dockAutoHide ? 0 : preferences.dockIconSize + 39)
+        state.setScreen(view.bounds.size, scale: preferences.scale, topInset: 29, bottomInset: preferences.dockAutoHide ? 0 : preferences.dockIconSize + 30)
         Desk.unit = state.unit
         PageScript.screen = CGSize(width: view.bounds.width / state.unit, height: view.bounds.height / state.unit)
         let bounds = view.bounds
@@ -650,7 +650,7 @@ final class DesktopViewController: UIViewController {
     private func dockItems() -> [DockItem] {
         var items = WindowKind.apps.map { kind in
             DockItem(
-                id: kind.rawValue, name: kind.name, tile: { TileView(symbol: kind.symbol, colors: kind.colors) },
+                id: kind.rawValue, name: kind.name, tile: { TileView(kind) },
                 isRunning: state.windows.contains { $0.kind == kind }, open: { [weak self] in self?.activate(kind) },
                 menu: { [weak self] in
                     guard let self else { return [] }
@@ -661,14 +661,14 @@ final class DesktopViewController: UIViewController {
         items += PinnedSite.all.enumerated().map { i, site in
             let open: () -> Void = { [weak self] in self?.openSite(site) }
             return DockItem(
-                id: site.url, name: site.name, tile: { site.tile() }, isRunning: false, startsGroup: i == 0, open: open,
+                id: site.url, name: site.name, tile: { TileView(site) }, isRunning: false, startsGroup: i == 0, open: open,
                 menu: { [MenuItem("Mở \(site.name)", action: open)] })
         }
         items += state.windows.filter { $0.presentation == .minimized }.enumerated().map { i, window in
             let open: () -> Void = { [weak self] in self?.focus(window.id) }
             return DockItem(
                 id: window.id.uuidString, name: String(window.title.prefix(60)),
-                tile: { TileView(symbol: window.kind.symbol, colors: (0xdfe3ea, 0x8f98a8)) }, isRunning: true, startsGroup: i == 0, open: open,
+                tile: { TileView(window.kind) }, isRunning: true, startsGroup: i == 0, open: open,
                 menu: { [MenuItem("Mở lại", action: open), MenuItem("Đóng") { [weak self] in self?.close(window.id) }] })
         }
         return items

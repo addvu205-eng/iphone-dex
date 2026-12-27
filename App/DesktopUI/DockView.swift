@@ -12,7 +12,7 @@ struct DockItem {
 }
 
 final class DockView: UIView {
-    var iconSize = 44.0 { didSet { setNeedsLayout() } }
+    var iconSize = 50.0 { didSet { setNeedsLayout() } }
     var magnifies = true
     var onMenu: ((_ items: [MenuItem], _ at: CGPoint) -> Void)?
     var items: [DockItem] = [] { didSet { rebuild() } }
@@ -48,7 +48,7 @@ final class DockView: UIView {
 
     /// Bề rộng khi không phóng, để đặt khung.
     var fittingWidth: CGFloat {
-        CGFloat(items.count) * (iconSize + 14).u + 14.u + CGFloat(items.filter(\.startsGroup).count) * 14.u
+        CGFloat(items.count) * (iconSize + 8).u + 10.u + CGFloat(items.filter(\.startsGroup).count) * 8.u
     }
 
     func hover(_ point: CGPoint?) {
@@ -64,9 +64,9 @@ final class DockView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let base = iconSize.u, gap = 14.u, height = (iconSize + 30).u
+        let base = iconSize.u, gap = 8.u, side = 9.u, height = (iconSize + 17).u
         // Vị trí gốc, chưa phóng
-        var centers: [CGFloat] = [], x = (bounds.width - fittingWidth) / 2 + gap
+        var centers: [CGFloat] = [], x = (bounds.width - fittingWidth) / 2 + side
         for item in items {
             if item.startsGroup { x += gap }
             centers.append(x + base / 2)
@@ -80,17 +80,17 @@ final class DockView: UIView {
         let extra = zooms.reduce(0) { $0 + ($1 - 1) * base }
         x = (bounds.width - fittingWidth - extra) / 2
         glass.frame = CGRect(x: x, y: bounds.height - height, width: fittingWidth + extra, height: height)
-        glass.radius = 24.u
-        x += gap
+        glass.radius = 20.u
+        x += side
         line.isHidden = true
         for (i, icon) in icons.enumerated() {
             if items[i].startsGroup {
                 line.isHidden = false
-                line.frame = CGRect(x: x, y: glass.frame.minY + 14.u, width: 1, height: height - 28.u)
+                line.frame = CGRect(x: x, y: glass.frame.minY + 11.u, width: 1, height: height - 22.u)
                 x += gap
             }
             let size = base * zooms[i]
-            icon.frame = CGRect(x: x, y: bounds.height - 13.u - size - 4.u, width: size, height: size + 14.u)
+            icon.frame = CGRect(x: x, y: bounds.height - 10.u - size, width: size, height: size + 10.u)
             x += size + gap
         }
         let hovered = icons.first { $0.hovered }
@@ -132,7 +132,7 @@ final class DockView: UIView {
         override func layoutSubviews() {
             super.layoutSubviews()
             tile.frame = CGRect(x: 0, y: 0, width: bounds.width, height: bounds.width)
-            dot.frame = CGRect(x: bounds.midX - 2.u, y: bounds.width + 5.u, width: 4.u, height: 4.u)
+            dot.frame = CGRect(x: bounds.midX - 2.u, y: bounds.width + 3.u, width: 4.u, height: 4.u)
             dot.layer.cornerRadius = 2.u
         }
     }
