@@ -357,7 +357,7 @@
     const single = !e.deleteCount && [...e.insert].length === 1 ? keyOf(e.insert) : { key: 'Unidentified', code: '', keyCode: 229 }
     const allowed = fireKey(el, 'keydown', single)
     if (!allowed && single.keyCode !== 229) { fireKey(el, 'keyup', single); return { ok: false } }
-    if (!insert(el, e.insert)) return { ok: false, changed: true }
+    if (!(e.insert ? insert(el, e.insert) : erase(el, e.deleteCount))) return { ok: false, changed: true }
     typed = typed.slice(0, typed.length - e.deleteCount) + e.insert
     fireKey(el, 'keyup', single)
     check()
@@ -386,8 +386,17 @@
     return false
   }
 
+  /** Xóa cả vùng chọn thì WebKit xóa luôn dấu cách trước từ, nên xóa lùi từng chữ. */
+  function erase(el, count) {
+    if (!count) return true
+    const letters = [...new Intl.Segmenter().segment(typed.slice(-count))].length
+    if (el.isContentEditable || el.selectionStart === null) getSelection().collapseToEnd()
+    else el.setSelectionRange(el.selectionEnd, el.selectionEnd)
+    for (let n = 0; n < letters; n++) if (!document.execCommand('delete')) return false
+    return true
+  }
+
   function insert(el, text) {
-    if (text === '') return document.execCommand('delete')
     if (document.execCommand('insertText', false, text)) return true
     if (el.isContentEditable || el.selectionStart === null) return false
     el.setRangeText(text, el.selectionStart, el.selectionEnd, 'end')

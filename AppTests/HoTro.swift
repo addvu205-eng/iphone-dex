@@ -8,12 +8,13 @@ import WebKit
 @Suite(.serialized) @MainActor struct AppTests {}
 
 /// Chờ tối đa 20 giây cho tới khi điều kiện đúng.
-@MainActor func waitUntil(_ condition: () async throws -> Bool) async throws {
+@MainActor func waitUntil(sourceLocation: SourceLocation = #_sourceLocation, _ condition: () async throws -> Bool) async throws {
     for _ in 0..<200 {
         if try await condition() { return }
         try await Task.sleep(for: .milliseconds(100))
     }
-    try #require(try await condition())
+    let done = try await condition()
+    try #require(done, "Chờ 20 giây không thấy", sourceLocation: sourceLocation)
 }
 
 @MainActor func find<T: UIView>(_ type: T.Type, in view: UIView, where match: (T) -> Bool = { _ in true }) -> T? {

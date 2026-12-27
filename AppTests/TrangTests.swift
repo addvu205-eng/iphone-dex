@@ -27,6 +27,7 @@ import WebKit
         try await waitUntil { [web] in web.host == "mau.test" && !web.webView.isLoading }
         try await waitUntil { try await self.js("!!document.getElementById('khung').contentWindow") as? Bool == true }
         try await Task.sleep(for: .milliseconds(500))
+        tiLe = web.webView.bounds.width / (try #require(try await js("visualViewport.width") as? Double))
     }
 
     func js(_ code: String) async throws -> Any? { try await web.webView.evaluateJavaScript(code) }
@@ -35,10 +36,11 @@ import WebKit
         try #require(try await web.webView.callAsyncJavaScript("return await hoiKhung()", contentWorld: .page) as? [String: Any])
     }
 
+    /// Trang không khai báo viewport thì WebKit xếp rộng 980 rồi phóng cho vừa, nên tỉ lệ khác `pageZoom`.
+    private var tiLe = 1.0
     /// Chỗ trên desktop ứng với một điểm CSS trong trang.
     func cho(_ x: Double, _ y: Double) -> CGPoint {
-        let zoom = web.webView.pageZoom
-        return web.webView.convert(CGPoint(x: x * zoom, y: y * zoom), to: ban.desktop.view)
+        web.webView.convert(CGPoint(x: x * tiLe, y: y * tiLe), to: ban.desktop.view)
     }
     func nhap(_ x: Double, _ y: Double, _ button: PointerButton = .left) async throws {
         ban.nhap(cho(x, y), button)
@@ -70,6 +72,11 @@ extension AppTests {
         #expect(try await trang.js("document.getElementById('o').value") as? String == "Tiếng Việt 👍")
         find(UITextView.self, in: trang.ban.desktop.keyboard)?.deleteBackward()
         try await waitUntil { try await trang.js("document.getElementById('o').value") as? String == "Tiếng Việt " }
+        // Xóa cả một từ thì dấu cách trước nó phải còn
+        try await trang.go("a")
+        find(UITextView.self, in: trang.ban.desktop.keyboard)?.deleteBackward()
+        try await trang.go("ở")
+        #expect(try await trang.js("document.getElementById('o').value") as? String == "Tiếng Việt ở")
         try await trang.nhap(400, 75)
         try await waitUntil { trang.web.target?.kind == .password }
         try await trang.go("mk123")

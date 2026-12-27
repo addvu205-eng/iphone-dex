@@ -80,6 +80,7 @@ final class PhoneViewController: UIViewController {
         configuration.image = UIImage(systemName: symbol)
         configuration.title = text
         configuration.imagePadding = 6
+        configuration.titleLineBreakMode = .byTruncatingTail
         configuration.cornerStyle = .large
         let button = UIButton(configuration: configuration, primaryAction: UIAction { _ in action() })
         button.accessibilityLabel = name
@@ -114,6 +115,7 @@ final class PhoneViewController: UIViewController {
         padArea.addSubview(stack)
         touchpad.addSubview(hint)
         pageButton.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        for button in [keyboardButton, escape, tab, enter] { button.setContentHuggingPriority(.required, for: .horizontal) }
         NSLayoutConstraint.activate([
             stack.topAnchor.constraint(equalTo: padArea.safeAreaLayoutGuide.topAnchor, constant: 8),
             stack.leadingAnchor.constraint(equalTo: padArea.leadingAnchor, constant: 12),

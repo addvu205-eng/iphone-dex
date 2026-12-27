@@ -67,9 +67,10 @@ enum Wallpaper: String, CaseIterable {
                         : [(0, color[4]), (0.22, color[3]), (0.55, color[2]), (0.85, color[1]), (1, color[0])],
                     middle + 0.02, 0.56, middle - width, 0.56 - width * 0.75)
                 // Mép bắt sáng: nhiều nét chồng nhau, càng hẹp càng rõ
-                for (part, alpha) in [(0.10, 0.035), (0.075, 0.035), (0.055, 0.04), (0.038, 0.045), (0.024, 0.055), (0.013, 0.08), (0.0045, 0.7)] {
-                    edge.lineWidth = w * part
-                    UIColor(hex: 0xfffaf0, alpha: alpha * (dark ? 0.4 : 1)).setStroke()
+                for step in 0...40 {
+                    let part = CGFloat(step) / 40, isEdge = step == 40
+                    edge.lineWidth = w * (isEdge ? 0.0045 : 0.1 * pow(1 - part, 1.5) + 0.004)
+                    UIColor(hex: 0xfffaf0, alpha: (isEdge ? 0.7 : 0.0075) * (dark ? 0.4 : 1)).setStroke()
                     edge.stroke()
                 }
                 c.restoreGState()
