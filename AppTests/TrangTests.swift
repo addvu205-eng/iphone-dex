@@ -116,12 +116,12 @@ extension AppTests {
         let trang = try await Trang()
         defer { trang.ban.dong() }
         try await waitUntil { Session.phone?.view.window != nil }
-        async let answer = trang.js("confirm('Xóa hết?')") as? Bool
+        let answer = Task { @MainActor in try await trang.js("confirm('Xóa hết?')") as? Bool }
         try await waitUntil { Session.phone?.presentedViewController is UIAlertController }
         #expect((Session.phone?.presentedViewController as? UIAlertController)?.title == "mau.test hỏi")
         Session.phone?.dismiss(animated: false)
         // Bị đóng mà chưa chọn thì tính là Hủy, trang không treo
-        #expect(try await answer == false)
+        #expect(try await answer.value == false)
     }
 
     @Test func toanManHinhDoTrangXin() async throws {
