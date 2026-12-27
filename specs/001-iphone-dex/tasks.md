@@ -8,10 +8,10 @@
 
 ## Phase 1: Khung dự án
 
-- [ ] T001 **BUILD** Chặn file ký, file sinh và `.ipa` trong `.gitignore` (S1)
+- [x] T001 **BUILD** Chặn file ký, file sinh và `.ipa` trong `.gitignore` (S1)
 - [ ] T002 [P] **LOI** Gói `DesktopCore` trống và một test trong `DesktopCore/Package.swift`; sau T001 (S2)
 - [ ] T003 [P] **BUILD** `project.yml`, `App/AppDelegate.swift`, `App/PhoneSceneDelegate.swift`, `AppTests/SmokeTests.swift`, bật nhiều scene; sau T001 (S3)
-- [ ] T004 [P] **KIEM** Quét file cấm, log và API cấm (FR-021) trong `scripts/quet-bao-mat.sh`; sau T001 (K01)
+- [x] T004 [P] **KIEM** Quét file cấm, log và API cấm (FR-021) trong `scripts/quet-bao-mat.sh`; sau T001 (K01)
 - [ ] T005 **BUILD** CI ba job `core`, `app-test`, `ipa`, chạy cả T004 và `tests/test_ke_hoach.py`, trong `.github/workflows/ci.yml`; sau T002, T003, T004 (S4)
 
 ## Phase 2: Nền chung

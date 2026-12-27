@@ -1,0 +1,49 @@
+"""Kiểm scripts/quet-bao-mat.sh trên repo tạm. Chạy trong bash: python tests/test_quet_bao_mat.py"""
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASH = shutil.which("bash")  # Windows: gọi "bash" trần sẽ trúng bash của WSL trong System32
+SCRIPT = (ROOT / "scripts" / "quet-bao-mat.sh").read_text(encoding="utf-8")
+
+
+def quet(files):
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        subprocess.run(["git", "init", "-q", d], check=True)
+        for name, text in files.items():
+            p = Path(d, name)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        subprocess.run(["git", "-c", "core.autocrlf=false", "add", "-A"], cwd=d, check=True)
+        return subprocess.run([BASH, "-s"], input=SCRIPT.encode(), cwd=d, capture_output=True)
+
+
+class QuetBaoMat(unittest.TestCase):
+    def test_repo_sach_thi_dat(self):
+        r = quet({"App/A.swift": 'let nameLabel = "a@evil.vn"\n', "project.yml": "packages:\n  DesktopCore:\n    path: DesktopCore\n"})
+        self.assertEqual((r.returncode, r.stdout), (0, b""))
+
+    def test_moi_loai_cam_deu_bi_bat(self):
+        # ghép chuỗi để chính file này không bị quét trúng
+        for name, text in {
+            "ky/a.p12": "x", "b.MOBILEPROVISION": "x", "IphoneDex.ipa": "x", "X.xcodeproj/project.pbxproj": "x", ".env": "x",
+            "ghi.md": "ai-do" + "@gmail.com", "log.txt": "C:" + "\\Users\\ten\\x", "k.txt": "-----BEGIN RSA " + "PRIVATE KEY-----",
+            "t.txt": "gho" + "_" + "a" * 36,
+            "DesktopCore/Package.swift": '.package(url: "https://x.y", from: "1.0.0")', "project.yml": "packages:\n  X:\n    url: https://x.y\n",
+            "App/A.swift": "print(url)", "App/B.swift": "store.httpCookieStore", "App/C.swift": 'Logger(subsystem: "x")',
+        }.items():
+            with self.subTest(name):
+                r = quet({name: text})
+                self.assertEqual(r.returncode, 1)
+                self.assertNotIn(b"ai-do", r.stdout)
+
+    def test_repo_nay_sach(self):
+        r = subprocess.run([BASH, "-s"], input=SCRIPT.encode(), cwd=ROOT, capture_output=True)
+        self.assertEqual(r.returncode, 0, r.stdout.decode())
+
+
+if __name__ == "__main__":
+    unittest.main()

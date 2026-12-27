@@ -3,3 +3,20 @@ graphify-out/
 .claude/
 __pycache__/
 *.pyc
+# file sinh khi build
+*.xcodeproj/
+App/Info.plist
+.build/
+.swiftpm/
+/build/
+/Payload/
+/xcodegen/
+xcodegen.zip
+*.xcresult
+# file ký: repo này công khai
+*.ipa
+*.p12
+*.cer
+*.key
+*.pem
+*.mobileprovision
