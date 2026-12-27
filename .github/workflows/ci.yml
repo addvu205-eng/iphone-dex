@@ -1,0 +1,72 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/quet-bao-mat.sh
+      - run: python3 -m unittest discover -s tests -v
+      - run: swift test --package-path DesktopCore
+
+  app-test:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      DEST: platform=iOS Simulator,name=iPhone 17,OS=27.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/tao-project.sh
+      # Build xong mới mở simulator: image này dễ treo khi làm cả hai cùng lúc
+      - run: xcodebuild build-for-testing -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST" -derivedDataPath build
+      - run: >-
+          xcodebuild test-without-building -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST"
+          -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath build/Test.xcresult
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Test.xcresult
+          path: build/Test.xcresult
+          retention-days: 7
+
+  ipa:
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash scripts/tao-project.sh
+      - run: >-
+          xcodebuild build -project IphoneDex.xcodeproj -scheme IphoneDex -configuration Release
+          -destination 'generic/platform=iOS' -derivedDataPath build
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
+      - name: Đóng gói và kiểm .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/IphoneDex.app Payload/
+          test "$(lipo -archs Payload/IphoneDex.app/IphoneDex)" = arm64
+          test "$(plutil -extract MinimumOSVersion raw Payload/IphoneDex.app/Info.plist)" = 27.0
+          test "$(plutil -extract CFBundleVersion raw Payload/IphoneDex.app/Info.plist)" = "$GITHUB_RUN_NUMBER"
+          test ! -e Payload/IphoneDex.app/embedded.mobileprovision
+          zip -qry IphoneDex.ipa Payload
+          shasum -a 256 IphoneDex.ipa
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: IphoneDex.ipa
+          archive: false
+          retention-days: 14
+          if-no-files-found: error
