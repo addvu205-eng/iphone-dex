@@ -26,7 +26,7 @@ class QuetBaoMat(unittest.TestCase):
     def test_repo_sach_thi_dat(self):
         r = quet({
             "App/A.swift": 'let nameLabel = "a@evil.vn"\n',
-            "App/Apps/Browser/WebTab.swift": 'let ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15 IphoneDeX/1.0"\nwebView.customUserAgent = ua\n',
+            "App/Apps/Browser/WebTab.swift": 'let ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15 DeX/1.0"\nwebView.customUserAgent = ua\n',
             "project.yml": "packages:\n  DesktopCore:\n    path: DesktopCore\n",
         })
         self.assertEqual((r.returncode, r.stdout), (0, b""))

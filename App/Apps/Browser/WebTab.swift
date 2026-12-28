@@ -39,7 +39,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     static let tooMany = "Đang mở \(DesktopLayout.maxWebPages) trang, là mức tối đa. Hãy đóng bớt một trang."
     /// Trang desktop thêm nhận dạng Safari và tên app để Google trả bản mới; khung chính `accounts.google.com` để `nil` giữ nguyên UA gốc (quyết định 15).
     static let desktopUserAgent =
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15 IphoneDeX/1.0"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15 DeX/1.0"
     private var isClosed = false
     private let isDesktop: Bool
 

@@ -121,7 +121,7 @@ Mọi `completionHandler` phải được gọi đúng một lần, kể cả kh
 | Bước | Cấu hình và cách nhập | Đi tiếp khi |
 |---|---|---|
 | 1 | `WKWebsiteDataStore.default()`, `.desktop`, chuỗi nhận dạng mặc định; đăng nhập trên iPhone bằng chạm và bàn phím thật | Vào được Gmail thì sang bước 3 |
-| 2 | Như bước 1, trang desktop thường đặt `customUserAgent` duy nhất trong `WebTab.swift` kèm `Safari/605.1.15 IphoneDeX/1.0` (ngoại lệ duy nhất, không đặt `applicationNameForUserAgent` để khung chính `accounts.google.com` luôn giữ đúng UA mặc định thật với `customUserAgent = nil`): báo tương thích Safari và **có tên app thật**, không giả danh trình duyệt khác | Vào được Gmail thì sang bước 3. Bị chặn: **dừng, hỏi người dùng** |
+| 2 | Như bước 1, trang desktop thường đặt `customUserAgent` duy nhất trong `WebTab.swift` kèm `Safari/605.1.15 DeX/1.0` (ngoại lệ duy nhất, không đặt `applicationNameForUserAgent` để khung chính `accounts.google.com` luôn giữ đúng UA mặc định thật với `customUserAgent = nil`): báo tương thích Safari và **có tên app thật**, không giả danh trình duyệt khác | Vào được Gmail thì sang bước 3. Bị chặn: **dừng, hỏi người dùng** |
 | 3 | Chuyển trang về desktop, mở Gmail và YouTube bằng con trỏ. Tắt hẳn app, mở lại. Sau 24 giờ. Sau khi cài đè | Đạt FR-022, SC-007 |
 | 4 | Đăng xuất, đăng nhập lại chỉ bằng con trỏ và ô ẩn trên desktop | Ghi kết quả. Trượt thì vẫn dùng đường iPhone |
 | 5 | Nút "Đăng nhập bằng Google" ở một trang khác (popup OAuth) | Ghi kết quả riêng. Đây là luồng bị cấm rõ nhất, FR-022 không đòi |

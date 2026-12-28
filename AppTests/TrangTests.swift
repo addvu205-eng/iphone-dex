@@ -308,12 +308,15 @@ extension AppTests {
         try await waitUntil { trang.web.isFullscreen }
         #expect(trang.web.webView.convert(trang.web.webView.bounds, to: nil).size == trang.ban.window.bounds.size)
         // Phần tử xin phủ kín cả trang, chữ không bị phóng to
-        try await waitUntil {
+        try await trang.thay("kín") {
             try await trang.js("""
                 (() => { const r = document.fullscreenElement?.getBoundingClientRect(), v = visualViewport
-                return !!r && Math.abs(r.x) + Math.abs(r.y) + Math.abs(r.width - v.width) + Math.abs(r.height - v.height) < 2 })()
-                """) as? Bool == true
+                if (!r) return 'không có phần tử'
+                return Math.abs(r.x) + Math.abs(r.y) + Math.abs(r.width - v.width) + Math.abs(r.height - v.height) < 2 ? 'kín'
+                    : JSON.stringify({ r, v: [v.width, v.height, v.offsetLeft, v.offsetTop, v.scale], i: [innerWidth, innerHeight], cuon: [scrollX, scrollY] }) })()
+                """)
         }
+        try trang.ban.chup("39-toan-man-hinh")
         #expect(abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02)
         trang.ban.desktop.keyboard.press(KeyPress(key: .escape))
         #expect(!trang.web.isFullscreen)
