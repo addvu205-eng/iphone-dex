@@ -43,7 +43,7 @@ jobs:
         run: |
           xcrun simctl list devices available "iOS 27.2"
           xcrun simctl list devices available "iOS 27.2" | grep -qF "    $MAY (" ||
-            xcrun simctl create "$MAY" "$MAY" "$(xcrun simctl list runtimes | sed -nE 's/^iOS 27\.2 .* - (com\.apple.*)$/\1/p' | head -1)"
+            xcrun simctl create "$MAY" "$MAY"
       # Build xong mới mở simulator: image này dễ treo khi làm cả hai cùng lúc
       - run: xcodebuild build-for-testing -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST" -derivedDataPath build
       - run: >-
