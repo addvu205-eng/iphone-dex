@@ -27,8 +27,9 @@ import WebKit
         try await waitUntil { [web] in web.host == "mau.test" && !web.webView.isLoading }
         try await waitUntil { try await self.js("!!document.getElementById('khung').contentWindow") as? Bool == true }
         try await Task.sleep(for: .milliseconds(500))
-        tiLe = web.webView.bounds.width / (try #require(try await js("visualViewport.width") as? Double))
+        tiLe = try await doTiLe()
     }
+    func doTiLe() async throws -> Double { web.webView.bounds.width / (try #require(try await js("visualViewport.width") as? Double)) }
 
     func js(_ code: String) async throws -> Any? { try await web.webView.evaluateJavaScript(code) }
     func ghi() async throws -> [String] { try await js("layGhi()") as? [String] ?? [] }
@@ -36,8 +37,8 @@ import WebKit
         try #require(try await web.webView.callAsyncJavaScript("return await hoiKhung()", contentWorld: .page) as? [String: Any])
     }
 
-    /// Trang không khai báo viewport thì WebKit xếp rộng 980 rồi phóng cho vừa, nên tỉ lệ khác `pageZoom`.
-    private var tiLe = 1.0
+    /// Số point của desktop ứng với một điểm CSS, đo từ trang nên không phụ thuộc cách WebKit xếp khung.
+    private(set) var tiLe = 1.0
     /// Chỗ trên desktop ứng với một điểm CSS trong trang.
     func cho(_ x: Double, _ y: Double) -> CGPoint {
         web.webView.convert(CGPoint(x: x * tiLe, y: y * tiLe), to: ban.desktop.view)
@@ -206,6 +207,50 @@ extension AppTests {
         #expect(try await answer.value == false)
     }
 
+    /// Trang mẫu không khai viewport, như Google và Facebook: cửa sổ rộng ra thì trang rộng ra, không phải chữ to lên.
+    @Test func trangRongTheoCuaSo() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        let id = try #require(trang.ban.desktop.state.activeWindowID), wide = trang.web.webView.bounds.width
+        #expect(try await trang.js("document.querySelector('meta[name=viewport]') === null") as? Bool == true)
+        trang.ban.desktop.toggle(id, .snappedLeft)
+        trang.ban.window.layoutIfNeeded()
+        #expect(trang.web.webView.bounds.width < wide * 0.6)
+        try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
+    }
+
+    /// Trang mở ngay trên iPhone: hết bề ngang, xuống sát đáy, và vẫn vậy sau khi video thoát toàn màn hình.
+    @Test func trangTrenIphoneHetManHinh() async throws {
+        try await waitUntil { Session.phone?.view.window != nil }
+        let phone = try #require(Session.phone), connected = Session.isConnected
+        defer {
+            phone.closePage()
+            Session.isConnected = connected
+        }
+        Session.isConnected = false
+        phone.browse(URL(string: "https://example.com/")!)
+        phone.view.layoutIfNeeded()
+        let web = try #require(find(WKWebView.self, in: phone.view)), parent = try #require(web.superview)
+        func full() -> Bool {
+            let frame = web.convert(web.bounds, to: phone.view), screen = phone.view.bounds
+            return abs(frame.minX) < 1 && abs(frame.width - screen.width) < 1 && abs(frame.maxY - screen.maxY) < 1 && frame.height > screen.height * 0.7
+        }
+        #expect(full())
+        // Đúng cách WebKit làm khi vào và ra toàn màn hình (WKFullScreenWindowControllerIOS.mm)
+        let frame = web.frame
+        web.removeFromSuperview()
+        phone.view.layoutIfNeeded()
+        parent.addSubview(web)
+        web.frame = frame
+        phone.view.setNeedsLayout()
+        phone.view.layoutIfNeeded()
+        #expect(full())
+        // App giữ màn dọc, còn video toàn màn hình thì được xoay ngang
+        #expect(phone.supportedInterfaceOrientations == .portrait)
+        let allowed = Bundle.main.object(forInfoDictionaryKey: "UISupportedInterfaceOrientations") as? [String]
+        #expect(allowed?.contains("UIInterfaceOrientationLandscapeRight") == true && allowed?.contains("UIInterfaceOrientationLandscapeLeft") == true)
+    }
+
     @Test func toanManHinhDoTrangXin() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }
@@ -213,6 +258,14 @@ extension AppTests {
         try await trang.nhap(70, 30)
         try await waitUntil { trang.web.isFullscreen }
         #expect(trang.web.webView.convert(trang.web.webView.bounds, to: nil).size == trang.ban.window.bounds.size)
+        // Phần tử xin phủ kín cả trang, chữ không bị phóng to
+        try await waitUntil {
+            try await trang.js("""
+                (() => { const r = document.fullscreenElement?.getBoundingClientRect(), v = visualViewport
+                return !!r && Math.abs(r.x) + Math.abs(r.y) + Math.abs(r.width - v.width) + Math.abs(r.height - v.height) < 2 })()
+                """) as? Bool == true
+        }
+        #expect(abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02)
         trang.ban.desktop.keyboard.press(KeyPress(key: .escape))
         #expect(!trang.web.isFullscreen)
         try await waitUntil { try await trang.js("document.fullscreenElement === null") as? Bool == true }

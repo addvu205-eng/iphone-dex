@@ -6,12 +6,13 @@ Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm đ�
 |---|---|
 | Thanh menu | Cao 29, trong suốt, chữ 13 trắng (dải trên của hình nền luôn đủ sẫm); trái: biểu tượng của app mình, tên app đậm, menu; phải: pin, giờ `CN 27 thg 12  09:41` |
 | Mặt desktop | Dưới mọi cửa sổ: lịch tháng 164×164 cách mép trái 16; thư mục Tải về, Ghi chú ở mép phải, nhấp đúp để mở |
-| Cửa sổ | Bo góc 18, viền mảnh, bóng nhẹ; cỡ mở 1040×680 (web), 800×510 (file), 960×560 (ghi chú) |
+| Cửa sổ | Bo góc 18, viền mảnh, bóng nhẹ; app nào mở ra cũng phóng to: sát hai mép, từ dưới thanh menu tới tận đáy, không bo góc, không viền. Thu lại (nút xanh, nhấp đúp hoặc kéo thanh tiêu đề) thì còn 1040×680 (web), 800×510 (file), 960×560 (ghi chú), 860×620 (xem file), 760×540 (cài đặt), so le 28 |
+| Nội dung khi phóng to | Cột Cài đặt rộng tối đa 640, dòng chữ Ghi chú tối đa 760, đều nằm giữa; lưới File tự thêm cột; trang PDF dọc rộng tối đa 900 |
 | Thanh công cụ cửa sổ | Cao 52, là vùng nắm kéo; chữ tiêu đề 15 đậm vừa |
 | Ba nút | Trái, cách mép 19; tròn 14, cách nhau 9: đóng, thu nhỏ, phóng to. Vùng nhấp tối thiểu 24. Cửa sổ không dùng thì nút xám |
 | Nhóm nút trên thanh | Viên bo tròn cao 36, viền mảnh, mỗi nút rộng 38 |
 | Thanh bên | Rộng 158 (file), 184 (ảnh); mục cao 32, bo 8 |
-| Dock | Cách đáy 5, cao bằng cỡ hình + 17, bo 20; hình 50, cách nhau 8; chấm 4 dưới app đang mở; rê thì phóng tối đa 1,45 lần trong bán kính 120 |
+| Dock | Cách đáy 5, cao bằng cỡ hình + 17, bo 20; hình 50, cách nhau 8; chấm 4 dưới app đang mở; rê thì phóng tối đa 1,45 lần trong bán kính 120. Cửa sổ đang dùng phóng to thì Dock tự ẩn, con trỏ chạm đáy thì hiện đè lên cửa sổ |
 | Mép đổi cỡ | Dải 8 quanh cửa sổ, góc 16 |
 | Bám cạnh | Con trỏ cách mép trái, phải ≤ 10: nửa màn hình; chạm thanh menu: phóng to. Có khung xem trước |
 | Con trỏ | 24, đen viền trắng |

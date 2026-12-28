@@ -173,11 +173,13 @@ final class SettingsView: UIView, WindowContent {
         }
         heading.text = page.rawValue
         heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
-        heading.frame = CGRect(x: width + 24.u, y: 0, width: max(0, bounds.width - width - 40.u), height: barHeight)
+        // Màn rộng thì cột nội dung giữ vừa tầm mắt và nằm giữa
+        let column = max(0, min(640.u, bounds.width - width - 48.u)), left = (bounds.width - width - column) / 2
+        heading.frame = CGRect(x: width + left, y: 0, width: column, height: barHeight)
         scroll.frame = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
         var y = 8.u
         for row in rows {
-            row.view.frame = CGRect(x: 24.u, y: y, width: max(0, scroll.bounds.width - 48.u), height: row.height.u)
+            row.view.frame = CGRect(x: left, y: y, width: column, height: row.height.u)
             y += row.height.u + 2.u
         }
         scroll.contentSize = CGSize(width: scroll.bounds.width, height: y + 16.u)

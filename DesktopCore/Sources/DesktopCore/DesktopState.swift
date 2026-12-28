@@ -54,6 +54,8 @@ public struct DesktopState: Equatable, Sendable {
     public var workArea: CGRect {
         CGRect(x: 0, y: topInset, width: screenSize.width, height: max(0, screenSize.height - topInset - bottomInset))
     }
+    /// Chỗ của cửa sổ phóng to: tới tận đáy màn hình, Dock hiện đè lên khi cần.
+    public var maximizedArea: CGRect { CGRect(x: 0, y: topInset, width: screenSize.width, height: max(0, screenSize.height - topInset)) }
     public var activeWindowID: UUID? { windows.last { $0.presentation != .minimized }?.id }
     public var isDragging: Bool { drag != nil }
 
@@ -247,8 +249,9 @@ public struct DesktopState: Equatable, Sendable {
     }
 
     private func area(for presentation: WindowPresentation) -> CGRect {
+        if presentation == .maximized { return maximizedArea }
         var area = workArea
-        if presentation != .maximized { area.size.width /= 2 }
+        area.size.width /= 2
         if presentation == .snappedRight { area.origin.x += area.width }
         return area
     }

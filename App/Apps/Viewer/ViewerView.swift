@@ -21,6 +21,8 @@ final class ViewerView: UIView, WindowContent {
     private var video: AVPlayerLayer?
     private var observer: Any?
     private var zoom = 1.0
+    /// Người dùng chưa tự phóng thì PDF theo cỡ cửa sổ.
+    private var fitsPDF = true
 
     init(path: String?) {
         super.init(frame: .zero)
@@ -52,7 +54,6 @@ final class ViewerView: UIView, WindowContent {
             if let url, let document = PDFDocument(url: url) {
                 let view = PDFView()
                 view.document = document
-                view.autoScales = true
                 view.backgroundColor = .clear
                 stage.addSubview(view)
                 pdf = view
@@ -116,6 +117,7 @@ final class ViewerView: UIView, WindowContent {
 
     private func scale(by factor: Double) {
         if let pdf {
+            fitsPDF = false
             pdf.scaleFactor = max(0.1, min(8, pdf.scaleFactor * factor))
         } else {
             zoom = max(1, min(8, zoom * factor))
@@ -190,6 +192,10 @@ final class ViewerView: UIView, WindowContent {
         message.frame = page
         stage.frame = page
         pdf?.frame = stage.bounds
+        if fitsPDF, let pdf, stage.bounds.height > 0, let size = pdf.document?.page(at: 0)?.bounds(for: pdf.displayBox).size, size.width > 0, size.height > 0 {
+            // Vừa bề ngang, nhưng trang dọc không phình quá 900; trang ngang thì ít nhất cao bằng cửa sổ
+            pdf.scaleFactor = min(pdf.scaleFactorForSizeToFit, max(900.u / size.width, stage.bounds.height / size.height))
+        }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         video?.frame = stage.bounds

@@ -26,6 +26,8 @@ final class PhoneViewController: UIViewController {
     override var prefersStatusBarHidden: Bool { Session.isConnected && page == nil }
     override var prefersHomeIndicatorAutoHidden: Bool { Session.isConnected }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { Session.isConnected ? .all : [] }
+    /// App luôn dọc. Info.plist cho cả màn ngang chỉ để video toàn màn hình, là cửa sổ riêng của iOS, xoay được.
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -320,9 +322,15 @@ private final class PhonePage: UIViewController {
         bar.spacing = 4
         if isStandalone { buildAddress() }
         address.isHidden = true
-        let page = web.webView
-        page.pageZoom = 1
-        page.allowsBackForwardNavigationGestures = true
+        // Vào toàn màn hình thì WebKit nhấc web view đi rồi gắn lại theo khung, ràng buộc mất hết: đặt ràng buộc cho khung chứa
+        let page = UIView(frame: view.bounds)
+        web.webView.frame = page.bounds
+        web.webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        page.addSubview(web.webView)
+        web.webView.pageZoom = 1
+        web.webView.allowsBackForwardNavigationGestures = true
+        // Trang xuống tới sát đáy màn hình
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
         for item in [bar, page, message] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
@@ -415,6 +423,6 @@ private final class PhonePage: UIViewController {
         web.onChange = oldChange
         web.onOpen = oldOpen
         web.webView.removeFromSuperview()
-        web.webView.translatesAutoresizingMaskIntoConstraints = true
+        web.webView.autoresizingMask = []
     }
 }
