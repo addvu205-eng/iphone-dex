@@ -219,6 +219,38 @@ extension AppTests {
         try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
     }
 
+    /// Trang mở ngay trên iPhone: hết bề ngang, xuống sát đáy, và vẫn vậy sau khi video thoát toàn màn hình.
+    @Test func trangTrenIphoneHetManHinh() async throws {
+        try await waitUntil { Session.phone?.view.window != nil }
+        let phone = try #require(Session.phone), connected = Session.isConnected
+        defer {
+            phone.closePage()
+            Session.isConnected = connected
+        }
+        Session.isConnected = false
+        phone.browse(URL(string: "https://example.com/")!)
+        phone.view.layoutIfNeeded()
+        let web = try #require(find(WKWebView.self, in: phone.view)), parent = try #require(web.superview)
+        func full() -> Bool {
+            let frame = web.convert(web.bounds, to: phone.view), screen = phone.view.bounds
+            return abs(frame.minX) < 1 && abs(frame.width - screen.width) < 1 && abs(frame.maxY - screen.maxY) < 1 && frame.height > screen.height * 0.7
+        }
+        #expect(full())
+        // Đúng cách WebKit làm khi vào và ra toàn màn hình (WKFullScreenWindowControllerIOS.mm)
+        let frame = web.frame
+        web.removeFromSuperview()
+        phone.view.layoutIfNeeded()
+        parent.addSubview(web)
+        web.frame = frame
+        phone.view.setNeedsLayout()
+        phone.view.layoutIfNeeded()
+        #expect(full())
+        // App giữ màn dọc, còn video toàn màn hình thì được xoay ngang
+        #expect(phone.supportedInterfaceOrientations == .portrait)
+        let allowed = Bundle.main.object(forInfoDictionaryKey: "UISupportedInterfaceOrientations") as? [String]
+        #expect(allowed?.contains("UIInterfaceOrientationLandscapeRight") == true && allowed?.contains("UIInterfaceOrientationLandscapeLeft") == true)
+    }
+
     @Test func toanManHinhDoTrangXin() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }
