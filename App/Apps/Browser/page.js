@@ -639,7 +639,8 @@
     for (const [x, css] of saved) x.style.cssText = css
     saved = []
     full = on ? el : null
-    if (!on) return
+    // Trang xin cho cả `<html>` (YouTube): gốc đã kín cửa sổ, trang tự xếp trình phát. Phủ thêm thì hai bên giẫm nhau
+    if (!on || el === document.documentElement) return
     const set = (x, style) => {
       saved.push([x, x.style.cssText])
       for (const [name, value] of Object.entries(style)) x.style.setProperty(name, value, 'important')

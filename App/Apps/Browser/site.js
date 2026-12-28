@@ -51,7 +51,7 @@
     waiting = resolve
     target.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
   })
-  // YouTube xin cho cả trang: chỉ phủ trình phát
+  // YouTube xin cho cả trang: trên iPhone thì lấy video trong trình phát
   const player = el => el === document.documentElement || el === document.body
     ? document.querySelector('#movie_player, .html5-video-player, .video-js, .plyr, .jwplayer') ?? el : el
   // Có chạm thật tức là trang đang mở trên iPhone: dùng trình phát của iOS, xoay ngang được
@@ -61,7 +61,7 @@
   const enter = function () {
     if (current) return exit()
     const el = player(this), video = el.localName === 'video' ? el : el.querySelector('video')
-    if (!native || !video || performance.now() - touched > 1000) return ask(el, 'dex-fs-on')
+    if (!native || !video || performance.now() - touched > 1000) return ask(this, 'dex-fs-on')
     native.call(video)
     return Promise.resolve()
   }

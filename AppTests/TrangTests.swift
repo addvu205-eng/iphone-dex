@@ -251,6 +251,25 @@ extension AppTests {
         #expect(allowed?.contains("UIInterfaceOrientationLandscapeRight") == true && allowed?.contains("UIInterfaceOrientationLandscapeLeft") == true)
     }
 
+    /// YouTube xin cho cả `<html>`, tự xếp trình phát, và chỉ chịu thoát khi `fullscreenElement` đúng là `<html>`.
+    @Test func toanManHinhChoCaTrang() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        _ = try await trang.js("""
+            const goc = document.documentElement
+            document.getElementById('cuon').className = 'html5-video-player'
+            document.getElementById('nut').onclick = () => document.fullscreenElement === goc ? document.exitFullscreen() : goc.requestFullscreen()
+            0
+            """)
+        try await trang.nhap(70, 30)
+        try await waitUntil { trang.web.isFullscreen }
+        try await waitUntil { try await trang.js("document.fullscreenElement === document.documentElement") as? Bool == true }
+        #expect(try await trang.js("document.documentElement.style.cssText + document.getElementById('cuon').style.cssText") as? String == "")
+        try await trang.nhap(70, 30)
+        try await waitUntil { !trang.web.isFullscreen }
+        try await waitUntil { try await trang.js("document.fullscreenElement === null") as? Bool == true }
+    }
+
     @Test func toanManHinhDoTrangXin() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }
