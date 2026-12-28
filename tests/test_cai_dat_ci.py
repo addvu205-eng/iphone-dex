@@ -88,6 +88,8 @@ class CauHinhCI(unittest.TestCase):
         self.assertIn("-xctestrun", self.text)
         for device in ("iPhone 17", "iPhone SE (3rd generation)", "iPhone Duo"):
             self.assertIn(device, self.text)
+        self.assertIn('CODE_SIGN_IDENTITY=""', self.text)
+        self.assertNotIn("CODE_SIGNING_IDENTITY", self.text)
         self.assertIn("needs: core", self.text)
         self.assertIn("needs.core.outputs.can_ios == 'true'", self.text)
 
@@ -102,7 +104,7 @@ class CauHinhCI(unittest.TestCase):
     def test_loc_thay_doi_chi_tai_lieu_khong_chay_macos(self):
         loc_script = next(b for b in extract_run_blocks(self.text) if "can_ios=" in b)
 
-        def run_case(changed_files, event="push"):
+        def run_case(commits, event="push", ref="refs/heads/nhanh-thu"):
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
                 git = lambda *args: subprocess.run(["git", *args], cwd=d, check=True, capture_output=True, text=True)
                 git("init", "-q", "-b", "main")
@@ -111,31 +113,38 @@ class CauHinhCI(unittest.TestCase):
                 Path(d, "README.md").write_text("init\n", encoding="utf-8")
                 git("add", "-A")
                 git("commit", "-qm", "init")
-                before = git("rev-parse", "HEAD").stdout.strip()
-                for rel, content in changed_files.items():
-                    p = Path(d, rel)
-                    p.parent.mkdir(parents=True, exist_ok=True)
-                    p.write_text(content, encoding="utf-8")
-                git("add", "-A")
-                git("commit", "-qm", "change", "--allow-empty")
+                main_sha = git("rev-parse", "HEAD").stdout.strip()
+                git("update-ref", "refs/remotes/origin/main", main_sha)
+                for idx, changed_files in enumerate(commits):
+                    for rel, content in changed_files.items():
+                        p = Path(d, rel)
+                        p.parent.mkdir(parents=True, exist_ok=True)
+                        p.write_text(content, encoding="utf-8")
+                    git("add", "-A")
+                    git("commit", "-qm", f"change-{idx}", "--allow-empty")
                 out_file = Path(d, "github_output.txt")
                 env = os.environ.copy()
                 env.update({
                     "EVENT": event,
-                    "BEFORE": before if event == "push" else "",
-                    "BASE_SHA": before if event == "pull_request" else "",
+                    "REF": ref,
+                    "BASE_SHA": main_sha if event == "pull_request" else "",
                     "GITHUB_OUTPUT": str(out_file),
                 })
                 r = subprocess.run([BASH, "-euo", "pipefail"], input=loc_script.encode("utf-8"), cwd=d, env=env, capture_output=True)
                 self.assertEqual(r.returncode, 0, r.stderr.decode("utf-8", "replace"))
                 return out_file.read_text(encoding="utf-8").strip()
 
-        self.assertEqual(run_case({"docs/cai-dat-iphone.md": "x", "specs/a.md": "y"}), "can_ios=false")
-        self.assertEqual(run_case({"docs/hướng-dẫn.md": "x", "tests/t.py": "y"}, event="pull_request"), "can_ios=false")
-        self.assertEqual(run_case({"App/A.swift": "x"}), "can_ios=true")
-        self.assertEqual(run_case({"docs/a.md": "x", "DesktopCore/Sources/A.swift": "y"}), "can_ios=true")
-        self.assertEqual(run_case({".github/workflows/ci.yml": "x"}), "can_ios=true")
-        self.assertEqual(run_case({}), "can_ios=true")
+        # Trên main luôn chạy đủ (tránh bỏ sót khi commit trước bị hủy hoặc trượt)
+        self.assertEqual(run_case([{"docs/cai-dat-iphone.md": "x"}], ref="refs/heads/main"), "can_ios=true")
+        # Nhánh khác main: chỉ đổi tài liệu mới bỏ qua macOS
+        self.assertEqual(run_case([{"docs/cai-dat-iphone.md": "x", "specs/a.md": "y"}]), "can_ios=false")
+        self.assertEqual(run_case([{"docs/hướng-dẫn.md": "x", "tests/t.py": "y"}], event="pull_request"), "can_ios=false")
+        # Commit 1 sửa mã rồi commit 2 chỉ sửa tài liệu: vẫn phải chạy macOS
+        self.assertEqual(run_case([{"App/A.swift": "x"}, {"docs/a.md": "y"}]), "can_ios=true")
+        self.assertEqual(run_case([{"DesktopCore/Sources/A.swift": "x"}, {"docs/a.md": "y"}], event="pull_request"), "can_ios=true")
+        self.assertEqual(run_case([{".github/workflows/ci.yml": "x"}]), "can_ios=true")
+        self.assertEqual(run_case([{}]), "can_ios=true")
+        self.assertEqual(run_case([{"docs/a.md": "x"}], event="workflow_dispatch"), "can_ios=true")
 
     def test_chup_anh_dung_jpeg_va_bo_trung_desktop(self):
         swift = (ROOT / "AppTests" / "HoTro.swift").read_text(encoding="utf-8")
