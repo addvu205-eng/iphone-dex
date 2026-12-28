@@ -11,7 +11,7 @@ final class NotesView: UIView, WindowContent {
     private var isDirty = false
     private var timer: Timer?
 
-    private let side = UIView(), list = UIScrollView(), line = UIView()
+    private let side = UIView(), list = UIScrollView(), line = UIView(), sideLine = UIView()
     private let heading = UILabel()
     private let new = DexButton("square.and.pencil", name: "Ghi chú mới", size: 15)
     private let delete = DexButton("trash", name: "Xóa ghi chú", size: 15)
@@ -25,10 +25,11 @@ final class NotesView: UIView, WindowContent {
         Documents.prepare()
         side.backgroundColor = .deskSidebar
         line.backgroundColor = .deskLine
+        sideLine.backgroundColor = .deskLine
         list.contentInsetAdjustmentBehavior = .never
         list.showsVerticalScrollIndicator = false
         heading.textColor = .deskText
-        [side, editor, message, heading, tools, line].forEach(addSubview)
+        [side, editor, message, heading, tools, line, sideLine].forEach(addSubview)
         side.addSubview(list)
         new.action = { [weak self] in self?.create() }
         delete.action = { [weak self] in self?.askDelete() }
@@ -180,23 +181,30 @@ final class NotesView: UIView, WindowContent {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width = min(240.u, bounds.width * 0.4)
+        let width = min(240.u, bounds.width * 0.36)
         side.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
+        sideLine.frame = CGRect(x: width, y: 0, width: 1, height: bounds.height)
         list.frame = CGRect(x: 0, y: barHeight, width: width, height: max(0, bounds.height - barHeight))
         for (i, row) in rows.enumerated() { row.frame = CGRect(x: 10.u, y: CGFloat(i) * 56.u, width: width - 20.u, height: 52.u) }
         list.contentSize = CGSize(width: width, height: CGFloat(rows.count) * 56.u + 10.u)
+        let page = CGRect(x: width, y: barHeight, width: max(0, bounds.width - width), height: max(0, bounds.height - barHeight))
+        let minMargin = page.width < 320.u ? 16.u : 28.u
+        let margin = max(minMargin, (page.width - 760.u) / 2)
+        tools.frame = CGRect(x: bounds.width - tools.fittingWidth - 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
         heading.text = title
         heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
-        heading.frame = CGRect(x: width + 20.u, y: 0, width: max(0, bounds.width - width - 120.u), height: barHeight)
-        tools.frame = CGRect(x: bounds.width - tools.fittingWidth - 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
-        line.frame = CGRect(x: width, y: barHeight - 1, width: bounds.width - width, height: 1)
-        let page = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
+        let headingX = min(width + margin, max(width + minMargin, tools.frame.minX - 240.u))
+        heading.frame = CGRect(x: headingX, y: 0, width: max(0, min(760.u, tools.frame.minX - headingX - 12.u)), height: barHeight)
+        line.frame = CGRect(x: width, y: barHeight - 1, width: page.width, height: 1)
         message.frame = page
         editor.font = .systemFont(ofSize: 16.u)
-        editor.frame = page.inset(by: UIEdgeInsets(top: 16.u, left: 0, bottom: 8.u, right: 0))
+        editor.frame = page
         // Màn rộng thì dòng chữ dài tối đa 760 và nằm giữa; lề nằm trong ô nên nhấp và cuộn ở lề vẫn được
-        let margin = max(28.u, (page.width - 760.u) / 2), inset = UIEdgeInsets(top: 0, left: margin, bottom: 0, right: margin)
-        if editor.textContainerInset != inset { editor.textContainerInset = inset }
+        let inset = UIEdgeInsets(top: 20.u, left: margin, bottom: 28.u, right: margin)
+        if editor.textContainerInset != inset {
+            editor.textContainerInset = inset
+            editor.setNeedsLayout()
+        }
     }
 
     private final class Row: DexControl {
@@ -219,6 +227,8 @@ final class NotesView: UIView, WindowContent {
         override func layoutSubviews() {
             super.layoutSubviews()
             round(8.u)
+            name.font = .systemFont(ofSize: 14.u, weight: .semibold)
+            detail.font = .systemFont(ofSize: 12.u)
             name.frame = CGRect(x: 12.u, y: 7.u, width: bounds.width - 24.u, height: 19.u)
             detail.frame = CGRect(x: 12.u, y: 27.u, width: bounds.width - 24.u, height: 16.u)
         }

@@ -8,7 +8,7 @@ final class ViewerView: UIView, WindowContent {
     var onChange: (() -> Void)?
     var onKeyboardTarget: ((KeyboardTarget?) -> Void)?
     private var file: URL?
-    private let heading = UILabel(), line = UIView(), stage = UIView(), message = MessageView()
+    private let heading = UILabel(), line = UIView(), bottomLine = UIView(), stage = UIView(), message = MessageView()
     private let smaller = DexButton("minus.magnifyingglass", name: "Thu nhỏ hình", size: 16)
     private let larger = DexButton("plus.magnifyingglass", name: "Phóng to hình", size: 16)
     private lazy var tools = PillView([smaller, larger])
@@ -30,10 +30,12 @@ final class ViewerView: UIView, WindowContent {
         heading.textAlignment = .center
         heading.lineBreakMode = .byTruncatingMiddle
         time.textColor = .deskSecondary
+        time.textAlignment = .right
         line.backgroundColor = .deskLine
+        bottomLine.backgroundColor = .deskLine
         stage.clipsToBounds = true
         stage.backgroundColor = .deskSidebar
-        [stage, message, heading, tools, play, slider, time, line].forEach(addSubview)
+        [stage, message, heading, tools, play, slider, time, line, bottomLine].forEach(addSubview)
         smaller.action = { [weak self] in self?.scale(by: 0.8) }
         larger.action = { [weak self] in self?.scale(by: 1.25) }
         play.action = { [weak self] in self?.togglePlay() }
@@ -191,10 +193,18 @@ final class ViewerView: UIView, WindowContent {
         let page = CGRect(x: 0, y: barHeight, width: bounds.width, height: max(0, bounds.height - barHeight - bottom))
         message.frame = page
         stage.frame = page
-        pdf?.frame = stage.bounds
-        if fitsPDF, let pdf, stage.bounds.height > 0, let size = pdf.document?.page(at: 0)?.bounds(for: pdf.displayBox).size, size.width > 0, size.height > 0 {
-            // Vừa bề ngang, nhưng trang dọc không phình quá 900; trang ngang thì ít nhất cao bằng cửa sổ
-            pdf.scaleFactor = min(pdf.scaleFactorForSizeToFit, max(900.u / size.width, stage.bounds.height / size.height))
+        if let pdf {
+            pdf.frame = stage.bounds
+            if fitsPDF, stage.bounds.width > 0, stage.bounds.height > 0, let first = pdf.document?.page(at: 0) {
+                pdf.layoutIfNeeded()
+                let rect = first.bounds(for: pdf.displayBox)
+                let size = first.rotation % 180 == 0 ? rect.size : CGSize(width: rect.height, height: rect.width)
+                if size.width > 0, size.height > 0 {
+                    let fit = pdf.scaleFactorForSizeToFit > 0 ? pdf.scaleFactorForSizeToFit : max(0.1, (stage.bounds.width - 32.u) / size.width)
+                    // Vừa bề ngang, nhưng trang dọc không phình quá 900; trang ngang thì vừa chiều cao cửa sổ
+                    pdf.scaleFactor = max(0.1, min(8, min(fit, max(900.u / size.width, (stage.bounds.height - 24.u) / size.height))))
+                }
+            }
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -202,13 +212,23 @@ final class ViewerView: UIView, WindowContent {
         CATransaction.commit()
         if let picture {
             picture.scroll.frame = stage.bounds
-            let size = CGSize(width: stage.bounds.width * zoom, height: stage.bounds.height * zoom)
-            picture.image.frame = CGRect(origin: .zero, size: size)
-            picture.scroll.contentSize = size
+            let pad = min(20.u, min(stage.bounds.width, stage.bounds.height) * 0.05)
+            let availW = max(0, stage.bounds.width - pad * 2), availH = max(0, stage.bounds.height - pad * 2)
+            let raw = picture.image.image?.size ?? CGSize(width: availW, height: availH)
+            let fit = raw.width > 0 && raw.height > 0 ? min(availW / raw.width, availH / raw.height) : 1
+            let size = CGSize(width: raw.width * fit * CGFloat(zoom), height: raw.height * fit * CGFloat(zoom))
+            let origin = CGPoint(x: max(pad, (stage.bounds.width - size.width) / 2), y: max(pad, (stage.bounds.height - size.height) / 2))
+            picture.image.frame = CGRect(origin: origin, size: size)
+            picture.scroll.contentSize = CGSize(width: max(stage.bounds.width, size.width + pad * 2), height: max(stage.bounds.height, size.height + pad * 2))
         }
+        bottomLine.isHidden = player == nil
+        bottomLine.frame = CGRect(x: 0, y: page.maxY, width: bounds.width, height: 1)
         time.font = .monospacedDigitSystemFont(ofSize: 12.u, weight: .regular)
-        play.frame = CGRect(x: 12.u, y: bounds.height - 44.u, width: 36.u, height: 36.u)
-        time.frame = CGRect(x: bounds.width - 110.u, y: bounds.height - 44.u, width: 98.u, height: 36.u)
-        slider.frame = CGRect(x: 60.u, y: bounds.height - 44.u, width: max(0, bounds.width - 182.u), height: 36.u)
+        // Thanh phát video căn giữa, tối đa 680 để thanh trượt không kéo dài hết màn siêu rộng
+        let barW = min(680.u, max(0, bounds.width - 24.u)), barX = (bounds.width - barW) / 2, barY = bounds.height - 44.u
+        let timeW = min(98.u, max(0, barW - 80.u))
+        play.frame = CGRect(x: barX, y: barY, width: 36.u, height: 36.u)
+        time.frame = CGRect(x: barX + barW - timeW, y: barY, width: timeW, height: 36.u)
+        slider.frame = CGRect(x: play.frame.maxX + 12.u, y: barY, width: max(0, time.frame.minX - play.frame.maxX - 24.u), height: 36.u)
     }
 }
