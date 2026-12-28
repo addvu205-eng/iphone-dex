@@ -19,7 +19,7 @@ Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm đ�
 
 | Màu | Sáng | Tối |
 |---|---|---|
-| Chữ / chữ phụ | `#1d1d1f` / `#808080` | `#ececee` / `#9a9a9f` |
+| Chữ / chữ phụ | `#1d1d1f` / `#6b6b6b` | `#ececee` / `#9a9a9f` |
 | Cửa sổ / thanh bên | `#ffffff` / `#ededec` | `#1f1f21` / `#2b2b2e` |
 | Mục đang chọn | `#d7d6d5` | `#47474b` |
 | Màu nhấn | `#0070f5` | `#0a7bff` |
@@ -28,6 +28,6 @@ Bố cục theo macOS 27, đo từ ảnh chụp thật và bản mẫu bấm đ�
 - **Hình:** SF Symbols cho nét. Biểu tượng app tự vẽ, nguồn SVG ở `docs/bieu-tuong`, ảnh 512 trong `App/Assets.xcassets`. Trang ghim hiện logo thật trên nền trắng, tải lúc chạy từ chính trang đó, không kèm cookie, giữ trong Caches; chưa tải được thì hiện SF Symbol. Repo không chứa biểu tượng của Apple hay logo của ai.
 - **Tên:** Trình duyệt, File, Ghi chú, Xem file, Cài đặt. Không dùng tên Finder, Safari.
 - **Menu:** chỉ có lệnh chạy được: đóng, thu nhỏ, phóng to, chia trái/phải, danh sách cửa sổ, chép, dán. Không có mục mờ để trưng.
-- **Trợ năng:** nút có nhãn tiếng Việt; tương phản chữ ≥ 4,5:1, chữ phụ sáng `#808080` chỉ dùng cho nhãn không quan trọng, còn lại `#6b6b6b`; tôn trọng "Giảm chuyển động".
+- **Trợ năng:** nút có nhãn tiếng Việt; tương phản chữ ≥ 4,5:1; tôn trọng "Giảm chuyển động".
 - **Màn iPhone khi chưa cắm màn hình:** thanh tab dưới của iOS với Trang chủ (ô tìm kiếm, trang hay dùng, đăng nhập Google, cách nối màn hình), File, Ghi chú, Cài đặt; thành phần chuẩn của iOS, chạm trực tiếp.
 - **Màn iPhone khi đã cắm:** touchpad ở trên; hàng nút `⌨`, `Esc`, `Tab`, "Mở trên iPhone" cao tối thiểu 44 ở dưới; khi gõ vào web luôn hiện tên miền.

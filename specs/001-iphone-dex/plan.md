@@ -38,7 +38,7 @@ Kiểm lại sau thiết kế: vẫn đạt, không có vi phạm phải giải 
 
 ```text
 project.yml                  XcodeGen; không commit .xcodeproj
-.github/workflows/ci.yml     3 job: core, app-test, ipa
+.github/workflows/ci.yml     2 job: core, ios (build .ipa và test máy ảo)
 scripts/quet-bao-mat.sh      quét file cấm và mã nguồn
 DesktopCore/                 Swift thuần, chỉ import Foundation
   Sources/DesktopCore/       trạng thái desktop, con trỏ, bám cạnh, bố cục
@@ -81,7 +81,7 @@ Mỗi vai một workspace Orca, mức high. Chỉ sửa file thuộc phần mìn
 | **LOI** (lõi, giao diện, app nhỏ) | agy | `DesktopCore/` trừ `Input/`, `App/DesktopUI/`, `App/Apps/` trừ `Browser/` |
 | **NHAP** (màn hình, nhập liệu) | Claude | `App/ExternalDisplay/`, `App/Input/`, `DesktopCore/…/Input/` |
 | **WEB** (trình duyệt) | Claude | `App/Apps/Browser/` |
-| **KIEM** (kiểm thử, bảo mật) | Claude | `scripts/`, `AppTests/TrangMau/`, `AppTests/PhucVuTrangMau.swift`, `ket-qua/`; duyệt mọi thay đổi chạm bảng đe dọa |
+| **KIEM** (kiểm thử, bảo mật) | Claude | `scripts/`, `AppTests/TrangMau/`, `ket-qua/`; duyệt mọi thay đổi chạm bảng đe dọa |
 | **Giám đốc** | phiên này | `specs/`, hợp đồng chung, ghép nhánh, giao `.ipa` |
 
 2 agy và 3 Claude, đúng tỉ lệ 4-6. Người dùng làm các task kiểm tay.
