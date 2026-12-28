@@ -24,15 +24,26 @@ jobs:
   app-test:
     runs-on: xcode-27
     timeout-minutes: 40
+    # Máy nhỏ nhất chạy được iOS 27 (rộng 375, có nút Home), máy thường và máy gập
+    strategy:
+      fail-fast: false
+      matrix:
+        may: [iPhone 17, iPhone SE (3rd generation), iPhone Duo]
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      DEST: platform=iOS Simulator,name=iPhone 17,OS=27.2
+      DEST: platform=iOS Simulator,name=${{ matrix.may }},OS=27.2
+      MAY: ${{ matrix.may }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: bash scripts/tao-project.sh
       - run: mkdir -p build/anh
+      - name: Tạo máy ảo nếu image chưa có sẵn
+        run: |
+          xcrun simctl list devices available "iOS 27.2"
+          xcrun simctl list devices available "iOS 27.2" | grep -qF "    $MAY (" ||
+            xcrun simctl create "$MAY" "$MAY" "$(xcrun simctl list runtimes | sed -nE 's/^iOS 27\.2 .* - (com\.apple.*)$/\1/p' | head -1)"
       # Build xong mới mở simulator: image này dễ treo khi làm cả hai cùng lúc
       - run: xcodebuild build-for-testing -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST" -derivedDataPath build
       - run: >-
@@ -43,13 +54,13 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: anh-giao-dien
+          name: anh-giao-dien ${{ matrix.may }}
           path: build/anh
           retention-days: 7
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Test.xcresult
+          name: Test.xcresult ${{ matrix.may }}
           path: build/Test.xcresult
           retention-days: 7
 
