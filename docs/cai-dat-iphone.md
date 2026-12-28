@@ -2,6 +2,19 @@
 
 Cần: iPhone 15 (iOS 27), dây cáp nối máy tính, file `IphoneDex.ipa`, một Apple ID. Nên dùng **Apple ID phụ**, vì bạn phải nhập nó vào Sideloadly, một phần mềm bên thứ ba. Đừng gửi mật khẩu hay mã xác minh cho ai, kể cả người làm app này.
 
+## iPhone nào dùng được
+
+App cần **iOS 27 trở lên**, tức iPhone 11 trở lên và iPhone SE đời 2, 3. Không có bản cho iPad.
+
+| iPhone | Ra desktop trên màn hình rời |
+|---|---|
+| 15, 16, 17 (cả Plus, Pro, Pro Max), 18 Pro, 18 Pro Max, Duo | Được, qua USB-C hoặc hub HDMI |
+| 16e, 17e | Không, cổng USB-C không xuất hình |
+| Air | Nhiều khả năng không: [thông số của Apple](https://www.apple.com/iphone-air/specs/) chỉ ghi sạc và USB 2 |
+| 11 đến 14, SE đời 2 và 3 | Cần đầu chuyển Lightning sang HDMI của Apple, tối đa 1080p; chưa thử |
+
+Theo [Apple](https://support.apple.com/en-us/105099), chưa thử trên máy thật. Máy ảo đã chạy: iPhone 17, iPhone SE đời 3, iPhone Duo.
+
 ## Chuẩn bị (chỉ làm một lần)
 
 1. Máy có iTunes hoặc iCloud cài từ Microsoft Store thì gỡ đi. Bản đó không dùng được với Sideloadly.
