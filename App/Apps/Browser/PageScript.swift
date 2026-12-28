@@ -29,13 +29,25 @@ import WebKit
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         let content = configuration.userContentController
-        let size = "{ width: \(Int(screen.width)), height: \(Int(screen.height)) }"
-        content.addUserScript(WKUserScript(
-            source: source("site").replacingOccurrences(of: "__SCREEN__", with: size), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
-        content.addUserScript(WKUserScript(source: source("page"), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
+        addScripts(to: content, viewport: desktopViewport)
         content.add(router, contentWorld: world, name: "dexFocus")
         content.add(router, contentWorld: world, name: "dexFullscreen")
         return configuration
+    }
+
+    /// Chỉ khai hệ số phóng thì WebKit xếp trang rộng đúng bằng cửa sổ chia hệ số, vừa khít ở mọi cỡ cửa sổ.
+    /// `pageZoom` thì không: trang vẫn xếp theo cả bề rộng cửa sổ rồi mới phóng, nên tràn mất bên phải.
+    static var desktopViewport: String { "initial-scale=\(Double(Desk.unit)), shrink-to-fit=no" }
+    static let phoneViewport = "width=device-width"
+
+    /// Script đã nạp không đổi được, nên cỡ giao diện đổi thì nạp lại cho các trang tải sau.
+    static func addScripts(to content: WKUserContentController, viewport: String) {
+        content.removeAllUserScripts()
+        let size = "{ width: \(Int(screen.width)), height: \(Int(screen.height)) }"
+        content.addUserScript(WKUserScript(
+            source: source("site").replacingOccurrences(of: "__SCREEN__", with: size), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
+        content.addUserScript(WKUserScript(
+            source: source("page").replacingOccurrences(of: "__VIEWPORT__", with: viewport), injectionTime: .atDocumentStart, forMainFrameOnly: false, in: world))
     }
 
     private static func source(_ name: String) -> String {

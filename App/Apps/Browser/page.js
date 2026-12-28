@@ -5,6 +5,41 @@
   if (globalThis.dex) return
   const doc = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
 
+  // MARK: Bề rộng trang
+
+  // WebKit trên iPhone xếp trang rộng 980, hoặc theo số trang khai, rồi phóng: trang bị to lên hay tràn khỏi cửa sổ.
+  // App khai thay. WebKit nhận ngay lúc gắn vào nên gỡ luôn
+  let viewportContent = '__VIEWPORT__'
+  const ownsViewport = window === top && document.documentElement && !/(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname)
+  const declare = () => {
+    const meta = document.createElement('meta')
+    meta.name = 'viewport'
+    meta.content = viewportContent
+    document.documentElement.append(meta)
+    meta.remove()
+  }
+  if (ownsViewport) {
+    declare()
+    // Thẻ của trang đến sau thì khai đè lên
+    let last = null, content = ''
+    const watch = new MutationObserver(() => {
+      const meta = [...document.querySelectorAll('meta[name=viewport i]')].at(-1)
+      if (!meta || (meta === last && meta.content === content)) return
+      ;[last, content] = [meta, meta.content]
+      declare()
+    })
+    watch.observe(document, { childList: true, subtree: true })
+    document.addEventListener('DOMContentLoaded', () => {
+      watch.disconnect()
+      if (document.head) watch.observe(document.head, { childList: true, subtree: true, attributeFilter: ['content'] })
+    })
+  }
+  function viewport(e) {
+    viewportContent = e.content
+    if (ownsViewport) declare()
+    return { ok: true }
+  }
+
   // MARK: Tìm phần tử
 
   const up = el => el.assignedSlot || el.parentElement || el.getRootNode().host || null
@@ -670,5 +705,5 @@
     return { ok: true }
   }
 
-  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen }
+  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen, viewport }
 })()

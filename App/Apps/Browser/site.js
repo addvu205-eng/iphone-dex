@@ -3,27 +3,6 @@
 (() => {
   // Trang đăng nhập Google để nguyên bản, không đụng gì
   if (/(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname)) return
-  // Trang không khai `viewport` thì WebKit trên iPhone xếp rộng 980 rồi phóng to cho vừa, cửa sổ rộng mấy cũng vậy.
-  // Khai sẵn theo bề rộng cửa sổ, như trên máy tính. WebKit nhận ngay lúc gắn vào nên gỡ luôn; thẻ của trang đến sau thì theo thẻ đó
-  if (window === top && document.documentElement) {
-    const declare = () => {
-      const meta = document.createElement('meta')
-      meta.name = 'viewport'
-      meta.content = 'width=device-width'
-      document.documentElement.append(meta)
-      meta.remove()
-    }
-    declare()
-    // Thẻ khai số cứng (Wikipedia: `width=1120`) cũng bị phóng to như vậy, mà trên máy tính thì vô hiệu: khai đè lên
-    const seen = new MutationObserver(() => {
-      const meta = document.querySelector('meta[name=viewport i]')
-      if (!meta) return
-      seen.disconnect()
-      if (/\bwidth\s*=\s*\d/i.test(meta.content)) declare()
-    })
-    seen.observe(document, { childList: true, subtree: true })
-    document.addEventListener('DOMContentLoaded', () => seen.disconnect())
-  }
   const define = (target, name, get) => {
     try { Object.defineProperty(target, name, { configurable: true, get }) } catch {}
   }

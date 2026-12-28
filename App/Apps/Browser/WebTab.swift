@@ -43,6 +43,15 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var isClosed = false
     private let isDesktop: Bool
 
+    /// Cỡ trang: theo cỡ giao diện trên màn hình rời, theo bề ngang máy khi mở trên iPhone.
+    var viewport = PageScript.desktopViewport {
+        didSet {
+            guard viewport != oldValue, isDesktop else { return }
+            PageScript.addScripts(to: webView.configuration.userContentController, viewport: viewport)
+            Task { _ = await call("viewport", ["content": viewport], in: nil) }
+        }
+    }
+
     /// Lần tải do app gọi, gồm cả các chuyển hướng của nó.
     var isAppLoad = false
     private var observers: [NSKeyValueObservation] = []

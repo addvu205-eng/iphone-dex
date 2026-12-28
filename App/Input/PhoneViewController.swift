@@ -334,7 +334,7 @@ private final class PhonePage: UIViewController {
         web.webView.frame = page.bounds
         web.webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         page.addSubview(web.webView)
-        web.webView.pageZoom = 1
+        web.viewport = PageScript.phoneViewport
         web.webView.allowsBackForwardNavigationGestures = true
         // Trang xuống tới sát đáy màn hình
         view.keyboardLayoutGuide.usesBottomSafeArea = false

@@ -226,27 +226,38 @@ extension AppTests {
         #expect(try await answer.value == false)
     }
 
-    /// Trang mẫu không khai viewport, như Google và Facebook: cửa sổ rộng ra thì trang rộng ra, không phải chữ to lên.
-    @Test func trangRongTheoCuaSo() async throws {
+    /// Trang khai viewport kiểu gì cũng xếp vừa khít cửa sổ, đúng cỡ giao diện: không khai như Google, `device-width` như YouTube,
+    /// số cứng như Wikipedia. Trang xếp rộng hơn chỗ nhìn thấy thì mất bên phải, hẹp hơn thì chữ bị phóng to.
+    @Test func trangVuaKhitCuaSo() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }
         let id = try #require(trang.ban.desktop.state.activeWindowID), wide = trang.web.webView.bounds.width
-        #expect(try await trang.js("document.querySelector('meta[name=viewport]') === null") as? Bool == true)
+        func khit(_ name: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+            trang.ban.window.layoutIfNeeded()
+            let expected = trang.web.webView.bounds.width / Desk.unit
+            try await trang.thay("khít", sourceLocation: sourceLocation) {
+                try await trang.js("""
+                    (() => { const v = visualViewport, w = document.documentElement.clientWidth
+                    return Math.abs(v.width - \(expected)) < 2 && Math.abs(w - v.width) < 2 ? 'khít' : JSON.stringify(['\(name)', \(expected), v.width, v.scale, w, innerWidth]) })()
+                    """)
+            }
+        }
+        for meta in ["", "width=device-width, initial-scale=1", "width=500", "width=1120", "width=device-width, initial-scale=1, maximum-scale=1"] {
+            trang.web.isAppLoad = true
+            let tag = meta.isEmpty ? "" : "<meta name=viewport content='\(meta)'>"
+            trang.web.webView.loadHTMLString("<!doctype html>\(tag)<title>\(meta)</title><p>Chữ", baseURL: URL(string: "https://mau.test/"))
+            try await waitUntil { try await trang.js("document.title === '\(meta)' && document.readyState === 'complete' && !!document.querySelector('p')") as? Bool == true }
+            try await khit(meta)
+        }
+        // Trang tự đổi thẻ sau khi tải xong
+        _ = try await trang.js("document.querySelector('meta').content = 'width=700'")
+        try await khit("đổi thẻ")
         trang.ban.desktop.toggle(id, .snappedLeft)
         trang.ban.window.layoutIfNeeded()
         #expect(trang.web.webView.bounds.width < wide * 0.6)
-        try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
-    }
-
-    /// Wikipedia bản máy tính khai cứng `width=1120`: máy tính bỏ qua số đó, app cũng vậy, không thì cả trang bị phóng to.
-    @Test func trangKhaiCungBeRongKhongBiPhongTo() async throws {
-        let trang = try await Trang()
-        defer { trang.ban.dong() }
-        trang.web.isAppLoad = true
-        trang.web.webView.loadHTMLString(
-            "<!doctype html><title>Cứng</title><meta name=viewport content='width=500'><p>Chữ", baseURL: URL(string: "https://mau.test/"))
-        try await waitUntil { try await trang.js("document.title === 'Cứng' && document.readyState === 'complete'") as? Bool == true }
-        try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
+        try await khit("nửa màn hình")
+        trang.ban.desktop.updatePreferences { $0.scale = 0.85 }
+        try await khit("cỡ giao diện nhỏ")
     }
 
     /// Trang mở ngay trên iPhone: hết bề ngang, xuống sát đáy, và vẫn vậy sau khi video thoát toàn màn hình.
@@ -295,8 +306,14 @@ extension AppTests {
         try await waitUntil { trang.web.isFullscreen }
         try await waitUntil { try await trang.js("document.fullscreenElement === document.documentElement") as? Bool == true }
         #expect(try await trang.js("document.documentElement.style.cssText + document.getElementById('cuon').style.cssText") as? String == "")
+        _ = try await trang.ghi()
         try await trang.nhap(70, 30)
-        try await waitUntil { !trang.web.isFullscreen }
+        // Trượt thì in ra sự kiện trang nhận được
+        var seen: [String] = []
+        try await trang.thay("thoát") {
+            seen += try await trang.ghi()
+            return trang.web.isFullscreen ? "chưa thoát: \(seen)" : "thoát"
+        }
         try await waitUntil { try await trang.js("document.fullscreenElement === null") as? Bool == true }
     }
 
