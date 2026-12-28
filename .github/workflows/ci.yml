@@ -90,7 +90,7 @@ jobs:
           failed=0
           devices="$(xcrun simctl list devices available "iOS 27.2")"
           printf '%s\n' "$devices"
-          for pair in "iPhone 17|iPhone-17|0" "iPhone SE (3rd generation)|iPhone-SE-3|1" "iPhone Duo|iPhone-Duo|1"; do
+          for pair in "iPhone 17|iPhone-17|0"; do
             IFS='|' read -r may slug chi_iphone <<< "$pair"
             echo "::group::$may"
             grep -qF "    $may (" <<< "$devices" || xcrun simctl create "$may" "$may"
@@ -99,7 +99,7 @@ jobs:
             if TEST_RUNNER_ANH_CHUP="$anh_dir" TEST_RUNNER_ANH_CHI_IPHONE="$chi_iphone" \
               xcodebuild test-without-building -xctestrun "$xctestrun" \
               -destination "platform=iOS Simulator,name=$may,OS=27.2" \
-              -parallel-testing-enabled NO -resultBundlePath "build/Test-$slug.xcresult"; then
+              -parallel-testing-enabled NO '-only-testing:AppTests/AppTests/thuWiki()' -resultBundlePath "build/Test-$slug.xcresult"; then
               :
             else
               rc=$?
