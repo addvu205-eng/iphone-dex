@@ -333,6 +333,8 @@ extension AppTests {
                     : JSON.stringify({ r, v: [v.width, v.height, v.offsetLeft, v.offsetTop, v.scale], i: [innerWidth, innerHeight], cuon: [scrollX, scrollY] }) })()
                 """)
         }
+        #expect(trang.web.webView.scrollView.topEdgeEffect.isHidden)
+        try await Task.sleep(for: .seconds(1))
         try trang.ban.chup("39-toan-man-hinh")
         #expect(abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02)
         trang.ban.desktop.keyboard.press(KeyPress(key: .escape))

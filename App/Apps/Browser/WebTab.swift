@@ -68,6 +68,8 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        // iOS làm nhòe mép trên khi trang chạm mép màn hình, tức là lúc xem video toàn màn hình
+        webView.scrollView.topEdgeEffect.isHidden = true
         let changed: @MainActor () -> Void = { [weak self] in self?.onChange?() }
         observers = [
             webView.observe(\.title) { _, _ in MainActor.assumeIsolated(changed) },
