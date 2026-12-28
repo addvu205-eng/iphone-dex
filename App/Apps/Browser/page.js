@@ -10,12 +10,15 @@
   // WebKit trên iPhone xếp trang rộng 980, hoặc theo số trang khai, rồi phóng: trang bị to lên hay tràn khỏi cửa sổ.
   // App khai thay. WebKit nhận ngay lúc gắn vào nên gỡ luôn
   let viewportContent = '__VIEWPORT__'
-  const ownsViewport = window === top && document.documentElement && !/(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname)
+  const root = /(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname) ? null : document.documentElement
+  const ownsViewport = window === top && root
+  // iOS tự phóng chữ ở vài đoạn, làm chữ to nhỏ lẫn lộn trên màn rộng
+  root?.style.setProperty('-webkit-text-size-adjust', 'none')
   const declare = () => {
     const meta = document.createElement('meta')
     meta.name = 'viewport'
     meta.content = viewportContent
-    document.documentElement.append(meta)
+    root.append(meta)
     meta.remove()
   }
   if (ownsViewport) {

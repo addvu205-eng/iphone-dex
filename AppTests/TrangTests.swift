@@ -248,6 +248,9 @@ extension AppTests {
             trang.web.webView.loadHTMLString("<!doctype html>\(tag)<title>\(meta)</title><p>Chữ", baseURL: URL(string: "https://mau.test/"))
             try await waitUntil { try await trang.js("document.title === '\(meta)' && document.readyState === 'complete' && !!document.querySelector('p')") as? Bool == true }
             try await khit(meta)
+            #expect(try await trang.js("getComputedStyle(document.querySelector('p')).webkitTextSizeAdjust") as? String == "none")
+            // Tải xong thì dấu ✕ đổi lại thành nút tải lại
+            try await waitUntil { find(DexButton.self, in: trang.browser) { $0.accessibilityLabel == "Tải lại" }?.symbolName == "arrow.clockwise" }
         }
         // Trang tự đổi thẻ sau khi tải xong
         _ = try await trang.js("document.querySelector('meta').content = 'width=700'")
@@ -296,6 +299,8 @@ extension AppTests {
     @Test func toanManHinhChoCaTrang() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }
+        let kieu = "document.documentElement.style.cssText + document.getElementById('cuon').style.cssText"
+        let truoc = try await trang.js(kieu) as? String
         _ = try await trang.js("""
             const goc = document.documentElement
             document.getElementById('cuon').className = 'html5-video-player'
@@ -305,7 +310,7 @@ extension AppTests {
         try await trang.nhap(70, 30)
         try await waitUntil { trang.web.isFullscreen }
         try await waitUntil { try await trang.js("document.fullscreenElement === document.documentElement") as? Bool == true }
-        #expect(try await trang.js("document.documentElement.style.cssText + document.getElementById('cuon').style.cssText") as? String == "")
+        #expect(try await trang.js(kieu) as? String == truoc)
         _ = try await trang.ghi()
         try await trang.nhap(70, 30)
         // Trượt thì in ra sự kiện trang nhận được

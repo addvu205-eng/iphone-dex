@@ -73,6 +73,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         let changed: @MainActor () -> Void = { [weak self] in self?.onChange?() }
         observers = [
             webView.observe(\.title) { _, _ in MainActor.assumeIsolated(changed) },
+            webView.observe(\.isLoading) { _, _ in MainActor.assumeIsolated(changed) },
             webView.observe(\.estimatedProgress) { _, _ in MainActor.assumeIsolated(changed) },
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(changed) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(changed) },
