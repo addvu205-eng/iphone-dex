@@ -256,12 +256,15 @@
     const where = () => boxes.map(b => b.scrollLeft + ',' + b.scrollTop).join()
     const before = where()
     if (el && !e.own) {
-      const event = new WheelEvent('wheel', {
-        bubbles: true, cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, deltaX: dx, deltaY: dy,
-        ctrlKey: !!((e.mods ?? 0) & 2),
-      })
-      // WebKit có thể tự cuộn theo cả sự kiện giả: vị trí đã đổi thì thôi
-      if (!el.dispatchEvent(event) || where() !== before) { draw(); return { doc, moved: true } }
+      // Google Maps chỉ nghe tên cũ `mousewheel`; WebKit chỉ tự đổi tên cho sự kiện thật
+      for (const type of ['wheel', 'mousewheel']) {
+        const event = new WheelEvent(type, {
+          bubbles: true, cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, deltaX: dx, deltaY: dy,
+          ctrlKey: !!((e.mods ?? 0) & 2),
+        })
+        // WebKit có thể tự cuộn theo cả sự kiện giả: vị trí đã đổi thì thôi
+        if (!el.dispatchEvent(event) || where() !== before) { draw(); return { doc, moved: true } }
+      }
     }
     for (const box of boxes) {
       const style = getComputedStyle(box), isRoot = box === root

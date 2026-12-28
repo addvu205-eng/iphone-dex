@@ -172,6 +172,25 @@ extension AppTests {
         try await waitUntil { (try await trang.js("scrollY") as? Double ?? 0) > 100 }
     }
 
+    /// Google Maps chỉ nghe `mousewheel`. WebKit tự đổi tên cho sự kiện thật, còn sự kiện app tạo thì không.
+    @Test func lanChuotToiTrangChiNgheTenCu() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        _ = try await trang.js("""
+            addEventListener('mousewheel', e => { ghi.push('lăn:' + Math.sign(e.deltaY)); e.preventDefault() }, { passive: false }); 0
+            """)
+        trang.ban.di(trang.cho(500, 300))
+        trang.ban.desktop.send(.scroll(delta: CGPoint(x: 0, y: 200)))
+        var seen: [String] = []
+        try await waitUntil {
+            seen += try await trang.ghi()
+            return seen.contains("lăn:1")
+        }
+        // Trang đã nhận thì app không cuộn thêm
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(try await trang.js("scrollY") as? Double == 0)
+    }
+
     @Test func quaSauTrangThiBao() async throws {
         let ban = try Ban()
         defer { ban.dong() }
