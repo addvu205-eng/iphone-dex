@@ -3,6 +3,15 @@
 (() => {
   // Trang đăng nhập Google để nguyên bản, không đụng gì
   if (/(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname)) return
+  // Trang không khai `viewport` thì WebKit trên iPhone xếp rộng 980 rồi phóng to cho vừa, cửa sổ rộng mấy cũng vậy.
+  // Khai sẵn theo bề rộng cửa sổ, như trên máy tính. WebKit nhận ngay lúc gắn vào nên gỡ luôn; thẻ của trang đến sau thì theo thẻ đó
+  if (window === top && document.documentElement) {
+    const meta = document.createElement('meta')
+    meta.name = 'viewport'
+    meta.content = 'width=device-width'
+    document.documentElement.append(meta)
+    meta.remove()
+  }
   const define = (target, name, get) => {
     try { Object.defineProperty(target, name, { configurable: true, get }) } catch {}
   }
