@@ -14,7 +14,6 @@ struct DockItem {
 final class DockView: UIView {
     var iconSize = 50.0 { didSet { setNeedsLayout() } }
     var magnifies = true
-    var onMenu: ((_ items: [MenuItem], _ at: CGPoint) -> Void)?
     var items: [DockItem] = [] { didSet { rebuild() } }
     private let glass = GlassView(), line = UIView(), tip = GlassView(), tipLabel = UILabel()
     private var icons: [Icon] = []
@@ -38,9 +37,6 @@ final class DockView: UIView {
         }
         setNeedsLayout()
     }
-
-    /// Vùng kính thật; phần phóng lên phía trên không tính.
-    var bar: CGRect { glass.frame }
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         glass.frame.contains(point) || icons.contains { $0.frame.contains(point) }

@@ -355,12 +355,12 @@
   function edit(e) {
     const el = active()
     if (e.doc !== doc || kindOf(el) === 'none') return { ok: false }
-    if (e.deleteCount > typed.length) return { ok: false, changed: true }
-    if (e.deleteCount && !selectBack(el, e.deleteCount, typed.slice(-e.deleteCount))) return { ok: false, changed: true }
+    if (e.deleteCount > typed.length) return { ok: false }
+    if (e.deleteCount && !selectBack(el, e.deleteCount, typed.slice(-e.deleteCount))) return { ok: false }
     const single = !e.deleteCount && [...e.insert].length === 1 ? keyOf(e.insert) : { key: 'Unidentified', code: '', keyCode: 229 }
     const allowed = fireKey(el, 'keydown', single)
     if (!allowed && single.keyCode !== 229) { fireKey(el, 'keyup', single); return { ok: false } }
-    if (!(e.insert ? insert(el, e.insert) : erase(el, e.deleteCount))) return { ok: false, changed: true }
+    if (!(e.insert ? insert(el, e.insert) : erase(el, e.deleteCount))) return { ok: false }
     typed = typed.slice(0, typed.length - e.deleteCount) + e.insert
     fireKey(el, 'keyup', single)
     check()

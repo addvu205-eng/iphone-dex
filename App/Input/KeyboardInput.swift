@@ -13,7 +13,7 @@ enum KeyboardTarget {
 /// Không ghi log và không lưu bất cứ chữ nào.
 final class KeyboardInput: UIView, UITextViewDelegate, UITextFieldDelegate {
     var onShortcut: ((KeyPress) -> Bool)?
-    /// Tên miền hoặc tên app đang nhận chữ; `nil` khi không gõ vào đâu.
+    /// Nơi nhận chữ vừa đổi.
     var onChange: (() -> Void)?
     private(set) var target: KeyboardTarget?
     private let field = Field()

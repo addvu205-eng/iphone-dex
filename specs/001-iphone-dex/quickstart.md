@@ -4,8 +4,8 @@
 |---|---|---|
 | Kiểm tài liệu kế hoạch | `python tests/test_ke_hoach.py` | `OK` |
 | Test lõi | Job `core` của CI, hoặc `swift test --package-path DesktopCore` nếu máy có Swift | Mọi test đạt |
-| Test app | Job `app-test` trên runner `xcode-27` | Mọi test đạt, không bỏ qua |
-| Lấy app | Tải `IphoneDex.ipa` từ lần chạy có đủ 3 job xanh | Đúng commit, có SHA-256 |
+| Test app | Job `ios` trên runner `xcode-27` | Mọi test đạt, không bỏ qua |
+| Lấy app | Tải `IphoneDex.ipa` từ lần chạy có cả hai job `core` và `ios` xanh | Đúng commit, có SHA-256 |
 | Cài | `docs/cai-dat-iphone.md` (T006) | App mở được |
 
 Bài thử trên iPhone 15, theo thứ tự:

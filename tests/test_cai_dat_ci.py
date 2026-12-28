@@ -111,6 +111,8 @@ class CauHinhCI(unittest.TestCase):
                 git("config", "user.email", "test@example.invalid")
                 git("config", "user.name", "Test")
                 Path(d, "README.md").write_text("init\n", encoding="utf-8")
+                Path(d, "App").mkdir()
+                Path(d, "App", "Cu.swift").write_text("let a = 1\n" * 20, encoding="utf-8")
                 git("add", "-A")
                 git("commit", "-qm", "init")
                 main_sha = git("rev-parse", "HEAD").stdout.strip()
@@ -119,7 +121,10 @@ class CauHinhCI(unittest.TestCase):
                     for rel, content in changed_files.items():
                         p = Path(d, rel)
                         p.parent.mkdir(parents=True, exist_ok=True)
-                        p.write_text(content, encoding="utf-8")
+                        if content is None:
+                            p.unlink()
+                        else:
+                            p.write_text(content, encoding="utf-8")
                     git("add", "-A")
                     git("commit", "-qm", f"change-{idx}", "--allow-empty")
                 out_file = Path(d, "github_output.txt")
@@ -143,6 +148,8 @@ class CauHinhCI(unittest.TestCase):
         self.assertEqual(run_case([{"App/A.swift": "x"}, {"docs/a.md": "y"}]), "can_ios=true")
         self.assertEqual(run_case([{"DesktopCore/Sources/A.swift": "x"}, {"docs/a.md": "y"}], event="pull_request"), "can_ios=true")
         self.assertEqual(run_case([{".github/workflows/ci.yml": "x"}]), "can_ios=true")
+        # Dời mã sang thư mục tài liệu cũng là đổi mã: git coi là đổi tên và chỉ in tên mới
+        self.assertEqual(run_case([{"App/Cu.swift": None, "docs/Cu.swift": "let a = 1\n" * 20}]), "can_ios=true")
         self.assertEqual(run_case([{}]), "can_ios=true")
         self.assertEqual(run_case([{"docs/a.md": "x"}], event="workflow_dispatch"), "can_ios=true")
 

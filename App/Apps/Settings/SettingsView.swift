@@ -20,7 +20,7 @@ final class SettingsView: UIView, WindowContent {
     private var page = Page.look
     private let side = UIView(), scroll = UIScrollView(), heading = UILabel(), sideLine = UIView(), barLine = UIView()
     private var buttons: [DexButton] = []
-    private var rows: [(view: UIView, height: CGFloat)] = []
+    private var rows: [UIView] = []
     private var cards: [UIView] = []
 
     init() {
@@ -49,7 +49,7 @@ final class SettingsView: UIView, WindowContent {
     var contentRef: String? { nil }
 
     func restyle() {
-        rows.forEach { $0.view.removeFromSuperview() }
+        rows.forEach { $0.removeFromSuperview() }
         rows = []
         cards.forEach { $0.removeFromSuperview() }
         cards = []
@@ -74,8 +74,8 @@ final class SettingsView: UIView, WindowContent {
                 }
                 return button
             }
-            add(nil, makeLabel("Hình nền", 13), height: 34)
-            add(nil, PictureRow(pictures), height: 118)
+            add(nil, makeLabel("Hình nền", 13))
+            add(nil, PictureRow(pictures))
         case .dock:
             add("Cỡ biểu tượng", DexSlider(name: "Cỡ biểu tượng Dock", range: 32...58, value: preferences.dockIconSize) { value in
                 desktop.updatePreferences { $0.dockIconSize = value.rounded() }
@@ -118,34 +118,28 @@ final class SettingsView: UIView, WindowContent {
 
     // MARK: Dựng hàng
 
-    private func add(_ name: String?, _ control: UIView, height: CGFloat = 44) {
+    private func add(_ name: String?, _ control: UIView) {
         let row = name.map { SettingRow($0, control) } ?? control
         scroll.addSubview(row)
-        rows.append((row, height))
+        rows.append(row)
     }
 
     private func note(_ text: String) {
         let label = makeLabel(text, 12.5, .regular, .deskSecondary)
         label.numberOfLines = 0
-        add(nil, label, height: 50)
+        add(nil, label)
     }
 
     private func trailing(_ text: String) -> UILabel {
-        let label = makeLabel(text, 13, .regular, .deskSecondary)
-        label.textAlignment = .right
-        return label
+        makeLabel(text, 13, .regular, .deskSecondary)
     }
 
     private func toggle(_ name: String, _ isOn: Bool, _ change: @escaping (Bool) -> Void) -> DexSwitch {
-        let control = DexSwitch(name: name, isOn: isOn, onChange: change)
-        control.frame.size = CGSize(width: 40.u, height: 24.u)
-        return control
+        DexSwitch(name: name, isOn: isOn, onChange: change)
     }
 
     private func button(_ title: String, _ action: @escaping () -> Void) -> DexButton {
-        let button = DexButton(nil, title, name: title, size: 13, style: .field, action: action)
-        button.frame.size = CGSize(width: button.fittingWidth, height: 28.u)
-        return button
+        DexButton(nil, title, name: title, size: 13, style: .field, action: action)
     }
 
     private func choices(_ names: [String], selected: Int?, _ choose: @escaping (Int) -> Void) -> UIView {
@@ -184,11 +178,11 @@ final class SettingsView: UIView, WindowContent {
         scroll.frame = CGRect(x: width, y: barHeight, width: contentW, height: max(0, bounds.height - barHeight))
         var y = 16.u, cardIndex = 0, i = 0
         while i < rows.count {
-            if rows[i].view is SettingRow {
+            if rows[i] is SettingRow {
                 let top = y
-                while i < rows.count, let setting = rows[i].view as? SettingRow {
+                while i < rows.count, let setting = rows[i] as? SettingRow {
                     let h = setting.fittingHeight(for: column)
-                    let isLast = i + 1 >= rows.count || !(rows[i + 1].view is SettingRow)
+                    let isLast = i + 1 >= rows.count || !(rows[i + 1] is SettingRow)
                     setting.isLast = isLast
                     setting.frame = CGRect(x: left, y: y, width: column, height: h)
                     y += h
@@ -212,18 +206,18 @@ final class SettingsView: UIView, WindowContent {
                 y += 10.u
             } else {
                 let item = rows[i]
-                if let label = item.view as? UILabel, label.numberOfLines == 0 {
+                if let label = item as? UILabel, label.numberOfLines == 0 {
                     let textW = max(0, column - 8.u)
                     let h = ceil(label.sizeThatFits(CGSize(width: textW, height: .greatestFiniteMagnitude)).height) + 4.u
                     label.frame = CGRect(x: left + 4.u, y: y, width: textW, height: h)
                     y += h + 14.u
-                } else if let pictures = item.view as? PictureRow {
+                } else if let pictures = item as? PictureRow {
                     let h = pictures.fittingHeight(for: column)
                     pictures.frame = CGRect(x: left, y: y, width: column, height: h)
                     y += h + 14.u
                 } else {
-                    let h = item.height.u
-                    item.view.frame = CGRect(x: left + 4.u, y: y, width: max(0, column - 8.u), height: h)
+                    let h = 34.u
+                    item.frame = CGRect(x: left + 4.u, y: y, width: max(0, column - 8.u), height: h)
                     y += h + 2.u
                 }
                 i += 1

@@ -11,8 +11,11 @@ enum Documents {
         for folder in [notes, downloads] { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
     }
 
-    static func free(_ name: String, in folder: URL) -> URL {
-        folder.appending(path: FileName.unique(FileName.safe(name)) { FileManager.default.fileExists(atPath: folder.appending(path: $0).path) })
+    /// `taken`: chỗ đã hứa cho file khác nhưng chưa ghi ra đĩa.
+    static func free(_ name: String, in folder: URL, taken: [URL] = []) -> URL {
+        folder.appending(path: FileName.unique(FileName.safe(name)) { name in
+            taken.contains { $0.lastPathComponent == name } || FileManager.default.fileExists(atPath: folder.appending(path: name).path)
+        })
     }
 
     static func relative(_ url: URL) -> String? {
@@ -42,7 +45,8 @@ enum Documents {
         completionHandler: @escaping @MainActor @Sendable (URL?) -> Void
     ) {
         Documents.prepare()
-        let url = Documents.free(suggestedFilename, in: Documents.downloads)
+        // Hai file cùng tên tải cùng lúc mà chung một chỗ thì file hỏng kéo theo file kia bị xóa
+        let url = Documents.free(suggestedFilename, in: Documents.downloads, taken: Array(files.values))
         files[download] = url
         onNotice?("Đang tải “\(url.lastPathComponent)”…")
         completionHandler(url)

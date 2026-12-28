@@ -37,8 +37,8 @@ Trong `willConnectTo`, **trước khi tạo window**:
 6. Ô ẩn nằm trong cây view đang hiện (gần trong suốt), tắt smart quotes/dashes và tự sửa. Ô mật khẩu bật `isSecureTextEntry`.
 
 ### 4. Chuột và bàn phím rời
-1. `GCMouse` cho độ dịch chuyển (y đảo dấu), nút và cuộn. Người dùng bật AssistiveTouch một lần; app chỉ các bước và mở thẳng trang đó bằng `AccessibilitySettings.openSettings(for: .assistiveTouch)`.
-2. Có đường dự phòng qua AssistiveTouch: nhấp là `UITouch.type == .indirectPointer`, di là `UIPointerInteraction`, bánh xe là pan. Xét riêng từng loại (di, cuộn, từng nút): `GCMouse` đã gửi loại nào thì bỏ loại đó ở đường này (`MouseMerge`). Không chặn theo thời gian: `GCMouse` có khi chỉ gửi di chuyển, chặn thì mất cú nhấp ngay sau đó.
+1. `GCMouse` cho độ dịch chuyển (y đảo dấu) và nút. Bánh xe chỉ lấy từ pan của `MousePad` (mục 2), không nghe `scroll` của `GCMouse`: SDL ghi nó đưa cuộn dọc vào trục x. Người dùng bật AssistiveTouch một lần; app chỉ các bước và mở thẳng trang đó bằng `AccessibilitySettings.openSettings(for: .assistiveTouch)`.
+2. Có đường dự phòng qua AssistiveTouch: nhấp là `UITouch.type == .indirectPointer`, di là `UIPointerInteraction`, bánh xe là pan. Xét riêng từng loại (di, từng nút): `GCMouse` đã gửi loại nào thì bỏ loại đó ở đường này (`MouseMerge`). Không chặn theo thời gian: `GCMouse` có khi chỉ gửi di chuyển, chặn thì mất cú nhấp ngay sau đó.
 3. **Bỏ `GCKeyboard`.** Bàn phím rời gõ thẳng vào `UITextView` ẩn; Esc, Tab, ⌘ và mũi tên lấy từ `pressesBegan` / `UIKeyCommand` của nó.
 4. Không dựa vào `prefersPointerLocked` trên iPhone.
 
@@ -124,7 +124,7 @@ Test chạy **trong tiến trình app** (hosted XCTest): scene nối, `hitTest` 
 | Bàn phím iPhone còn hiện và gõ được khi scene ngoài đang active | 0 |
 | Telex của Apple (ảo và rời) dùng marked text hay thay chữ; ảnh chụp có đúng ở cả hai không | 0 (bàn phím ảo), 2 (bàn phím rời) |
 | `caretRect(for:)` đúng khi view đích không phải first responder | 2 |
-| `GCMouse` có cho độ dịch chuyển liên tục khi con trỏ AssistiveTouch chạm mép iPhone; nút, cuộn, dấu của trục | 2 |
+| `GCMouse` có cho độ dịch chuyển liên tục khi con trỏ AssistiveTouch chạm mép iPhone; nút, dấu của trục; pan có nhận bánh xe không | 2 |
 | `GCMouse` có thấy chuột khi chưa bật AssistiveTouch không; tài liệu Apple không nói | 2 |
 | Nút phải mặc định có tới app không hay mở menu AssistiveTouch | 2 |
 | Nhấp chuột AssistiveTouch có bấm nhầm nút trên iPhone không (đã chặn trong `MousePad`) | 2 |

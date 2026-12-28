@@ -50,6 +50,6 @@ Quy tắc của đường Swift ↔ trang:
 
 - Frame chính nhận điểm theo view (`px, py, w, h`), frame con nhận điểm CSS (`x, y`). Trúng khung nhúng thì trả `{child, x, y, scale}`; Swift gọi tiếp vào khung đó, tối đa 8 lớp, nhân dồn `scale`.
 - Khung nhận `down` giữ chuột tới khi `up`.
-- `edit` chỉ được xóa phần chữ app vừa gõ. Trang đã đổi ô thì trả `changed`, bàn phím bắt đầu lại từ đầu.
+- `edit` chỉ được xóa phần chữ app vừa gõ. Trang đã đổi ô thì trả `ok: false`, bàn phím bắt đầu lại từ đầu.
 - Trang không bao giờ gửi giá trị trong ô về app. Tên miền lấy từ khung phía Swift.
 - Mọi lời gọi đi qua một hàng đợi của trang: di chuột gộp lại, cuộn cộng dồn, còn lại giữ thứ tự.

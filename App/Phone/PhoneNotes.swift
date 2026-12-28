@@ -1,4 +1,3 @@
-import DesktopCore
 import UIKit
 
 final class PhoneNotes: PhoneList {

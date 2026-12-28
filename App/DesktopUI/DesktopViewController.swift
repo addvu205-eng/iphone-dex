@@ -1,7 +1,7 @@
 import DesktopCore
 import UIKit
 
-/// Trang ghim trên Dock. Chỉ dùng SF Symbol hoặc chữ cái, không dùng logo.
+/// Trang ghim trên Dock. Logo do `SiteIcons` tải lúc chạy, repo không chứa.
 struct PinnedSite {
     /// `symbol` hiện tạm khi chưa tải được logo `icon`.
     var name: String, url: String, icon: String, symbol: String, color: UInt32

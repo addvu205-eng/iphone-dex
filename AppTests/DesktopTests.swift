@@ -176,6 +176,14 @@ extension AppTests {
         #expect(Documents.free("../../a.pdf", in: Documents.downloads).deletingLastPathComponent().lastPathComponent == "Tải về")
     }
 
+    /// Nhấp tải hai lần liền: file đầu chưa kịp có trên đĩa thì file sau vẫn phải lấy tên khác.
+    @Test func taiHaiFileCungTenKhongChungCho() {
+        let name = "\(UUID().uuidString).pdf", first = Documents.free(name, in: Documents.downloads)
+        let second = Documents.free(name, in: Documents.downloads, taken: [first])
+        #expect(first.lastPathComponent == name && second != first)
+        #expect(Documents.free(name, in: Documents.downloads, taken: [first, second]) != second)
+    }
+
     @Test func thuMucTrenDesktopMoBangNhapDup() throws {
         let ban = try Ban()
         defer { ban.dong() }
