@@ -24,7 +24,11 @@ def quet(files):
 
 class QuetBaoMat(unittest.TestCase):
     def test_repo_sach_thi_dat(self):
-        r = quet({"App/A.swift": 'let nameLabel = "a@evil.vn"\n', "project.yml": "packages:\n  DesktopCore:\n    path: DesktopCore\n"})
+        r = quet({
+            "App/A.swift": 'let nameLabel = "a@evil.vn"\n',
+            "App/Apps/Browser/WebTab.swift": 'let ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15 IphoneDeX/1.0"\nwebView.customUserAgent = ua\n',
+            "project.yml": "packages:\n  DesktopCore:\n    path: DesktopCore\n",
+        })
         self.assertEqual((r.returncode, r.stdout), (0, b""))
 
     def test_moi_loai_cam_deu_bi_bat(self):
@@ -35,6 +39,13 @@ class QuetBaoMat(unittest.TestCase):
             "t.txt": "gho" + "_" + "a" * 36,
             "DesktopCore/Package.swift": '.package(url: "https://x.y", from: "1.0.0")', "project.yml": "packages:\n  X:\n    url: https://x.y\n",
             "App/A.swift": "print(url)", "App/B.swift": "store.httpCookieStore", "App/C.swift": 'Logger(subsystem: "x")',
+            "App/D.swift": "webView.customUserAgent = nil",
+            "App/Apps/Browser/WebTab.swift": 'webView.customUserAgent = "Chrome/130.0"',
+            "App/E.swift": 'let s = "Firefox/130.0"',
+            "App/F.swift": 'let s = "Edg/130.0"',
+            "App/G.swift": 'let s = "OPR/110.0"',
+            "App/H.swift": 'let s = "CriOS/130.0"',
+            "App/I.swift": 'let s = "FxiOS/130.0"',
         }
         with ThreadPoolExecutor(4) as pool:
             results = pool.map(lambda c: quet(dict([c])), cases.items())
