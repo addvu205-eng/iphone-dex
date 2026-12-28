@@ -96,14 +96,14 @@ public struct DesktopState: Equatable, Sendable {
 
     // MARK: Cửa sổ
 
-    /// `size` ở dạng chưa nhân `unit`; `nil`: gần hết vùng làm việc.
+    /// `size` ở dạng chưa nhân `unit`.
     @discardableResult
-    public mutating func open(_ kind: WindowKind, title: String, contentRef: String? = nil, size: CGSize?) -> UUID {
-        // Bỏ qua chỗ đã có cửa sổ (đóng bớt rồi mở thêm thì số đếm lặp lại), không thì cửa sổ mới che khít nó
-        let starts = (0..<6).map { startFrame((windows.count + $0) % 6, size) }
-        let frame = starts.first { start in
-            !windows.contains { abs($0.frame.minX - start.minX) + abs($0.frame.minY - start.minY) < 8 * unit }
-        } ?? starts[0]
+    public mutating func open(_ kind: WindowKind, title: String, contentRef: String? = nil, size: CGSize) -> UUID {
+        let step = CGFloat(windows.count % 6) * 28 * unit
+        let area = workArea
+        let scaled = CGSize(width: size.width * unit, height: size.height * unit)
+        let origin = CGPoint(x: area.midX - scaled.width / 2 + step, y: area.midY - scaled.height / 2 + step)
+        let frame = fitted(CGRect(origin: origin, size: scaled))
         let window = DesktopWindow(id: UUID(), kind: kind, title: title, contentRef: contentRef, frame: frame, restoreFrame: frame)
         windows.append(window)
         return window.id
@@ -267,20 +267,6 @@ public struct DesktopState: Equatable, Sendable {
         case .minimized: break
         case .maximized, .snappedLeft, .snappedRight: windows[i].frame = area(for: presentation)
         }
-    }
-
-    /// Chỗ mở cửa sổ thứ `i`, mỗi cửa sổ lùi một bậc.
-    private func startFrame(_ i: Int, _ size: CGSize?) -> CGRect {
-        let step = CGFloat(i) * 28 * unit, area = workArea
-        guard let size else {
-            // Giữ nguyên góc dưới phải: mép trên và trái của cửa sổ trước luôn còn thấy để nhấp
-            let gap = 10 * unit
-            return fitted(CGRect(
-                x: area.minX + gap + step, y: area.minY + gap + step,
-                width: area.width - 2 * gap - step, height: area.height - 2 * gap - step))
-        }
-        let (width, height) = (size.width * unit, size.height * unit)
-        return fitted(CGRect(x: area.midX - width / 2 + step, y: area.midY - height / 2 + step, width: width, height: height))
     }
 
     private func bounded(_ size: CGSize) -> CGSize {

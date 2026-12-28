@@ -11,7 +11,10 @@ extension AppTests {
         ban.nhap(try ban.nut("File"))
         let id = try #require(desktop.state.activeWindowID)
         var item: DesktopWindow { desktop.state.window(id)! }
-        #expect(item.kind == .files)
+        // App mở ra là phủ hết màn hình, nhấp đúp thanh tiêu đề thì thu lại
+        #expect(item.kind == .files && item.presentation == .maximized && item.frame == desktop.state.workArea)
+        ban.nhap(CGPoint(x: item.frame.maxX - 60, y: item.frame.minY + 12), lan: 2)
+        #expect(item.presentation == .normal && item.frame.width < desktop.state.workArea.width)
         let old = item.frame
         ban.keo(CGPoint(x: old.maxX - 60, y: old.minY + 12), CGPoint(x: old.maxX + 40, y: old.minY + 62))
         #expect(abs(item.frame.minX - old.minX - 100) < 1 && abs(item.frame.minY - old.minY - 50) < 1)
@@ -29,23 +32,23 @@ extension AppTests {
         #expect(desktop.state.windows.isEmpty)
     }
 
-    /// Trang web mở ra gần hết màn hình; nút xanh và nhấp đúp thanh tiêu đề đều phóng to được.
-    @Test func cuaSoWebRongVaPhongTo() throws {
-        let ban = try Ban()
-        defer { ban.dong() }
-        let desktop = ban.desktop, area = { desktop.state.workArea }
-        let browser = try #require(desktop.open(.web))
-        let id = try #require(desktop.state.activeWindowID), old = desktop.state.window(id)!.frame
-        #expect(old.width > area().width * 0.97 && old.height > area().height * 0.95 && area().contains(old))
-        ban.nhap(try ban.nut("Phóng to"))
-        #expect(desktop.state.window(id)!.frame == area())
-        ban.window.layoutIfNeeded()
-        #expect(abs(browser.bounds.width - area().width) < 1 && abs(browser.bounds.height - area().height) < 1)
-        // Chỗ trống giữa ô địa chỉ và nhóm nút bên phải
-        ban.nhap(CGPoint(x: area().maxX - 200.u, y: area().minY + 26.u), lan: 2)
-        #expect(desktop.state.window(id)!.presentation == .normal && desktop.state.window(id)!.frame == old)
-        desktop.open(.web)
-        #expect(desktop.state.windows.last!.frame.minY > old.minY + 20.u)
+    /// Bấm YouTube trên Dock: cửa sổ và khung trang rộng hết màn hình, nút xanh thu lại rồi phóng to được.
+    @Test func bamYoutubeThiHetManHinh() throws {
+        for size in [CGSize(width: 1920, height: 1080), CGSize(width: 2560, height: 1080)] {
+            let ban = try Ban(size: size)
+            defer { ban.dong() }
+            ban.nhap(try ban.nut("YouTube"))
+            let area = ban.desktop.state.workArea, window = { ban.desktop.state.windows[0] }
+            #expect(window().kind == .web && window().contentRef?.contains("youtube.com") == true)
+            #expect(window().frame == area && area.width == size.width)
+            ban.window.layoutIfNeeded()
+            let web = try #require(find(BrowserView.self, in: ban.desktop.view)?.current.webView)
+            #expect(abs(web.bounds.width - size.width) < 1 && web.bounds.height > size.height * 0.75)
+            ban.nhap(try ban.nut("Phóng to"))
+            #expect(window().presentation == .normal && window().frame.width < area.width * 0.8)
+            ban.nhap(try ban.nut("Phóng to"))
+            #expect(window().frame == area)
+        }
     }
 
     @Test func menuVaPhimTat() throws {
