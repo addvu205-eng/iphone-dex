@@ -160,8 +160,30 @@ func vuaMoiManHinh(_ screen: (Int, Int), _ scale: Double) {
     // Đủ chỗ cho mọi thứ, chữ 13 không nhỏ hơn 8 điểm
     #expect(state.screenSize.width / state.unit >= 1199 && state.screenSize.height / state.unit >= 674)
     #expect(13 * state.unit > 8)
-    let id = state.open(.web, title: "", size: CGSize(width: 1040, height: 680))
+    let id = state.open(.notes, title: "", size: CGSize(width: 960, height: 560))
     #expect(state.shows(state.window(id)!.frame))
+}
+
+/// Cửa sổ web chiếm gần hết vùng làm việc ở mọi màn hình, vẫn chừa thanh menu, Dock và cửa sổ trước.
+@Test(arguments: [(1366, 768), (1920, 1080), (1920, 1200), (2160, 1440), (2560, 1440), (2560, 1080), (3440, 1440), (1280, 1024)], [0.7, 1, 1.2])
+func cuaSoWebGanHetManHinh(_ screen: (Int, Int), _ scale: Double) {
+    var state = DesktopState()
+    state.setScreen(CGSize(width: screen.0, height: screen.1), scale: scale, topInset: 29, bottomInset: 80)
+    for _ in 0..<6 { state.open(.web, title: "", size: nil) }
+    let area = state.workArea, frames = state.windows.map(\.frame)
+    #expect(frames[0].width * frames[0].height > area.width * area.height * 0.92)
+    for (i, frame) in frames.enumerated() {
+        #expect(state.shows(frame) && state.windows[i].presentation == .normal)
+        // Góc trên trái của từng cửa sổ phía sau vẫn nhấp được
+        let corner = CGPoint(x: frame.minX + 18 * state.unit, y: frame.minY + 18 * state.unit)
+        #expect(state.hitTest(corner) == .window(state.windows[i].id))
+    }
+    // Đóng cửa sổ đầu rồi mở thêm: không che khít cửa sổ nào đang có
+    state.close(state.windows[0].id)
+    let id = state.open(.web, title: "", size: nil)
+    #expect(!frames.dropFirst().contains(state.window(id)!.frame))
+    state.toggle(id, .maximized)
+    #expect(state.window(id)!.frame == area)
 }
 
 @Test func manSieuRongKhongPhongToVaCuaSoGiuCho() {

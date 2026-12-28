@@ -29,6 +29,25 @@ extension AppTests {
         #expect(desktop.state.windows.isEmpty)
     }
 
+    /// Trang web mở ra gần hết màn hình; nút xanh và nhấp đúp thanh tiêu đề đều phóng to được.
+    @Test func cuaSoWebRongVaPhongTo() throws {
+        let ban = try Ban()
+        defer { ban.dong() }
+        let desktop = ban.desktop, area = { desktop.state.workArea }
+        let browser = try #require(desktop.open(.web))
+        let id = try #require(desktop.state.activeWindowID), old = desktop.state.window(id)!.frame
+        #expect(old.width > area().width * 0.97 && old.height > area().height * 0.95 && area().contains(old))
+        ban.nhap(try ban.nut("Phóng to"))
+        #expect(desktop.state.window(id)!.frame == area())
+        ban.window.layoutIfNeeded()
+        #expect(abs(browser.bounds.width - area().width) < 1 && abs(browser.bounds.height - area().height) < 1)
+        // Chỗ trống giữa ô địa chỉ và nhóm nút bên phải
+        ban.nhap(CGPoint(x: area().maxX - 200.u, y: area().minY + 26.u), lan: 2)
+        #expect(desktop.state.window(id)!.presentation == .normal && desktop.state.window(id)!.frame == old)
+        desktop.open(.web)
+        #expect(desktop.state.windows.last!.frame.minY > old.minY + 20.u)
+    }
+
     @Test func menuVaPhimTat() throws {
         let ban = try Ban()
         defer { ban.dong() }

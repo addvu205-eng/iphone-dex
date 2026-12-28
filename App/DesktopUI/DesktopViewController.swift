@@ -45,10 +45,10 @@ extension WindowKind {
         case .settings: "gearshape.fill"
         }
     }
-    /// Cỡ mở, chưa nhân `unit`.
-    var size: CGSize {
+    /// Cỡ mở, chưa nhân `unit`. Trang web cần chỗ nên `nil`: gần hết vùng làm việc.
+    var size: CGSize? {
         switch self {
-        case .web: CGSize(width: 1040, height: 680)
+        case .web: nil
         case .files: CGSize(width: 800, height: 510)
         case .notes: CGSize(width: 960, height: 560)
         case .viewer: CGSize(width: 860, height: 620)
