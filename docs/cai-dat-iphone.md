@@ -55,7 +55,25 @@ Màn hình dùng được: màn rời 21 đến 34 inch, màn di động 12 đ�
 
 Bàn phím rời: `⌘K` tìm nhanh, `⌥Tab` đổi cửa sổ, `⌘W` đóng, `⌘M` thu nhỏ, `⌘T` tab mới, `⌘L` thanh địa chỉ, `⌘R` tải lại, `⌘N` cửa sổ hoặc ghi chú mới, `⌘,` cài đặt.
 
-Chuột rời: nối xong mà con trỏ không chạy thì bật **Cài đặt → Trợ năng → Cảm ứng → AssistiveTouch** trên iPhone.
+### Nối chuột Bluetooth
+
+iPhone chỉ nhận chuột khi bật **AssistiveTouch**. Ghép chuột trong mục Bluetooth thôi thì chưa đủ.
+
+1. Bật chuột, giữ nút ghép đôi (thường ở mặt dưới) tới khi đèn nháy.
+2. Trong app, bấm **Cách nối chuột Bluetooth** (dưới touchpad), hoặc **Cài đặt → Cách nối chuột** khi chưa cắm màn hình, rồi bấm **Mở Cài đặt**. Tự tìm thì vào **Cài đặt → Trợ năng → Cảm ứng → AssistiveTouch** của iPhone.
+3. Bật công tắc **AssistiveTouch**.
+4. Cũng ở trang đó, chạm **Thiết bị → Thiết bị Bluetooth**, chọn tên chuột.
+5. Di chuột, thấy một chấm tròn chạy theo trên iPhone là được. Quay lại **iPhone DeX**.
+
+Chuột cắm dây hoặc USB qua hub: chỉ cần bước 3.
+
+| Thấy gì | Làm gì |
+|---|---|
+| Không thấy tên chuột | Tắt Bluetooth trên máy tính từng dùng chuột đó, rồi làm lại bước 1. Nhiều người dùng báo Magic Mouse của Apple không ghép được với iPhone |
+| Có chấm tròn trên iPhone nhưng con trỏ trên màn hình rời đứng yên | Vuốt tắt hẳn app rồi mở lại; vẫn vậy thì chụp **Cài đặt → Con trỏ và chuột** trong desktop gửi lại |
+| Nhấp phải lại hiện menu của AssistiveTouch | Trang AssistiveTouch → **Thiết bị** → tên chuột, đổi việc của nút phải |
+
+Chưa cắm màn hình rời thì chuột điều khiển ngay iPhone, chấm tròn thay cho ngón tay. Đang bấm "Mở trên iPhone" cũng vậy, bấm "Xong" thì chuột về lại màn hình rời.
 
 File tải về và ghi chú nằm trong app Tệp của iPhone, mục **Trên iPhone → iPhone DeX**.
 
@@ -78,4 +96,4 @@ Muốn máy tự gia hạn: cắm iPhone, trong iTunes bật "Sync with this iPh
 
 Lỗi khác: chụp màn hình, che Apple ID, rồi gửi lại.
 
-Nguồn: [Sideloadly](https://sideloadly.io/), [Sideloadly FAQ](https://sideloadly.io/faq), [Apple: Chế độ nhà phát triển](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Chưa thử trên máy thật; kết quả ghi ở `specs/001-iphone-dex/ket-qua/`.
+Nguồn: [Apple: dùng chuột với AssistiveTouch](https://support.apple.com/vi-vn/guide/iphone/iph96b21954/27.0/ios/27.0), [Sideloadly](https://sideloadly.io/), [Sideloadly FAQ](https://sideloadly.io/faq), [Apple: Chế độ nhà phát triển](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device). Chưa thử trên máy thật; kết quả ghi ở `specs/001-iphone-dex/ket-qua/`.

@@ -37,8 +37,8 @@ Trong `willConnectTo`, **trước khi tạo window**:
 6. Ô ẩn nằm trong cây view đang hiện (gần trong suốt), tắt smart quotes/dashes và tự sửa. Ô mật khẩu bật `isSecureTextEntry`.
 
 ### 4. Chuột và bàn phím rời
-1. `GCMouse` cho độ dịch chuyển (y đảo dấu), nút và cuộn. Người dùng bật AssistiveTouch một lần; app có màn hướng dẫn.
-2. Nút chuột có đường dự phòng: nhận `UITouch.type == .indirectPointer` trên touchpad cho tới khi `GCMouse` gửi sự kiện nút đầu tiên, sau đó bỏ đường này để không nhấp đôi.
+1. `GCMouse` cho độ dịch chuyển (y đảo dấu), nút và cuộn. Người dùng bật AssistiveTouch một lần; app chỉ các bước và mở thẳng trang đó bằng `AccessibilitySettings.openSettings(for: .assistiveTouch)`.
+2. Có đường dự phòng qua AssistiveTouch: nhấp là `UITouch.type == .indirectPointer`, di là `UIPointerInteraction`, bánh xe là pan. Xét riêng từng loại (di, cuộn, từng nút): `GCMouse` đã gửi loại nào thì bỏ loại đó ở đường này (`MouseMerge`). Không chặn theo thời gian: `GCMouse` có khi chỉ gửi di chuyển, chặn thì mất cú nhấp ngay sau đó.
 3. **Bỏ `GCKeyboard`.** Bàn phím rời gõ thẳng vào `UITextView` ẩn; Esc, Tab, ⌘ và mũi tên lấy từ `pressesBegan` / `UIKeyCommand` của nó.
 4. Không dựa vào `prefersPointerLocked` trên iPhone.
 
@@ -86,6 +86,11 @@ Test chạy **trong tiến trình app** (hosted XCTest): scene nối, `hitTest` 
 ### Chuột và bàn phím
 - VERIFIED [A13]: `GCMouse`, `GCKeyboard` có từ iOS 14; `GCMouse` chỉ cho độ dịch chuyển thô.
 - VERIFIED (mã/ghi chép) [M5]: Moonlight ghi rõ iPhone chỉ nhận chuột qua AssistiveTouch và nút đôi khi không tới `GCMouse`. Mã hiện tại dùng đúng cách dự phòng ở trên.
+- VERIFIED (Apple, iOS 27) [A17]: chuột Bluetooth và USB trên iPhone nằm trong mục AssistiveTouch; bật AssistiveTouch, rồi ghép ở **Thiết bị**.
+- VERIFIED [A18]: `UIHoverGestureRecognizer` không có tác dụng trên iPhone, nên đường dự phòng không dùng nó. Tài liệu `UIPointerInteraction` không ghi giới hạn này, Moonlight [M5] dùng nó để ẩn con trỏ trên iPhone; có gọi đều khi di trên iPhone hay không: chưa rõ.
+- VERIFIED [A19]: không cần khóa Info.plist. `UIApplicationSupportsIndirectInputEvents` mặc định là `YES` từ iOS 17. Tài liệu `GCMouse` không nêu quyền hay khóa nào.
+- VERIFIED [A20]: `isAssistiveTouchRunning` chỉ đúng khi bật Truy cập được hướng dẫn, nên app không dựa vào nó mà chờ sự kiện chuột thật.
+- VERIFIED [A21]: `openSettings(for:)` có từ iOS 18, `.assistiveTouch` từ iOS 26.
 - VERIFIED [A14]: hệ thống có thể từ chối khóa con trỏ. Tài liệu [M6] của một app điều khiển từ xa nói iPhone không có khóa con trỏ, nhưng tự ghi là chưa thử trên máy.
 - INFERRED: `GCKeyboard` cho mã phím thô, không qua bộ gõ, nên không gõ được tiếng Việt.
 
@@ -120,7 +125,9 @@ Test chạy **trong tiến trình app** (hosted XCTest): scene nối, `hitTest` 
 | Telex của Apple (ảo và rời) dùng marked text hay thay chữ; ảnh chụp có đúng ở cả hai không | 0 (bàn phím ảo), 2 (bàn phím rời) |
 | `caretRect(for:)` đúng khi view đích không phải first responder | 2 |
 | `GCMouse` có cho độ dịch chuyển liên tục khi con trỏ AssistiveTouch chạm mép iPhone; nút, cuộn, dấu của trục | 2 |
-| Nhấp chuột AssistiveTouch có bấm nhầm nút trên iPhone không | 2 |
+| `GCMouse` có thấy chuột khi chưa bật AssistiveTouch không; tài liệu Apple không nói | 2 |
+| Nút phải mặc định có tới app không hay mở menu AssistiveTouch | 2 |
+| Nhấp chuột AssistiveTouch có bấm nhầm nút trên iPhone không (đã chặn trong `MousePad`) | 2 |
 | Cuộc gọi, Control Center, thông báo có ngắt scene ngoài không | 1 |
 | Máy ảo trên runner GitHub báo 1920×1080 hay 720×480: hai nguồn khác nhau ([M7] so với [M3]), nên test phải đọc bounds | 0 (CI) |
 | `simctl screenConfig` chạy được trên runner GitHub: chưa thấy dự án nào chứng minh | 0 (CI) |
@@ -133,6 +140,8 @@ Gốc Apple: `https://developer.apple.com/documentation/` (thêm `.md` để đ�
 - [A7] uikit/uiscreen/currentmode · [A8] uikit/uiscreen/overscancompensation-swift.enum · [A9] uikit/uiview/hittest(_:with:), uikit/uicontrol/sendactions(for:)
 - [A10] uikit/uiresponder/becomefirstresponder() · [A11] uikit/uitextinput/markedtextrange · [A12] uikit/uitextviewdelegate/textviewdidchange(_:)
 - [A13] gamecontroller/gcmouse, gckeyboard, gcmouseinput · [A14] uikit/uiviewcontroller/preferspointerlocked · [A15] uikit/uiapplication/isidletimerdisabled · [A16] swiftui/externalnoninteractiveaccessory
+- [A17] https://support.apple.com/vi-vn/guide/iphone/iph96b21954/27.0/ios/27.0, https://support.apple.com/en-us/111775 · [A18] uikit/uihovergesturerecognizer, uikit/uipointerinteraction
+- [A19] bundleresources/information-property-list/uiapplicationsupportsindirectinputevents · [A20] uikit/uiaccessibility/isassistivetouchrunning · [A21] accessibility/accessibilitysettings/opensettings(for:), feature/assistivetouch
 
 Dự án khác (gốc `https://github.com/`)
 - [M1] https://juejin.cn/post/7686949251356164146 · [M2] streamyfin/streamyfin, `.claude/learned-facts/external-display-needs-scene-accessory.md`

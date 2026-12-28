@@ -32,7 +32,7 @@ Dùng **tài khoản Google phụ**. Google báo lỗi hay cảnh báo thì dừ
 
 | | Làm gì | Đạt khi |
 |---|---|---|
-| C1 | Nối chuột, di, nhấp trái, nhấp phải, cuộn | Đủ cả bốn. Không chạy thì bật AssistiveTouch như trong hướng dẫn |
+| C1 | Nối chuột theo [hướng dẫn](cai-dat-iphone.md#nối-chuột-bluetooth). Di rồi nhấp trái ngay, nhấp phải, cuộn, kéo cửa sổ; di chuột mãi về một phía | Đủ cả năm, mỗi cú nhấp chỉ tính một lần, không bấm nhầm nút trên iPhone, con trỏ tới được cả bốn mép màn hình rời. Nút "Cách nối chuột Bluetooth" dưới touchpad tự ẩn khi chuột chạy. Sai chỗ nào thì chụp Cài đặt, Con trỏ và chuột |
 | C2 | Gõ Telex bằng bàn phím rời, thử `⌘K`, `⌥Tab`, `⌘W` | Chữ đúng, phím tắt chạy |
 
 ## D. Sau một ngày và sau 7 ngày
