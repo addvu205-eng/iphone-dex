@@ -23,7 +23,8 @@ public struct DesktopLayout: Codable, Equatable, Sendable {
     public static let maxWebPages = 6
     public enum Failure: Error { case version(Int), frame }
 
-    public var schemaVersion = 1
+    /// Bản 2: app mở ra là phóng to.
+    public var schemaVersion = 2
     public var screenSize: CGSize
     public var windows: [DesktopWindow]
     public var preferences: DesktopPreferences
@@ -39,7 +40,7 @@ public struct DesktopLayout: Codable, Equatable, Sendable {
     /// Ném lỗi khi file hỏng; nơi gọi giữ lại file hỏng và mở desktop trống.
     public init(decoding data: Data) throws {
         self = try JSONDecoder().decode(Self.self, from: data)
-        guard schemaVersion == 1 else { throw Failure.version(schemaVersion) }
+        guard (1...2).contains(schemaVersion) else { throw Failure.version(schemaVersion) }
         let rects = windows.flatMap { [$0.frame, $0.restoreFrame] }
         guard rects.allSatisfy({ $0.width > 0 && $0.height > 0 && ($0.minX + $0.minY + $0.width + $0.height).isFinite }) else {
             throw Failure.frame
@@ -53,6 +54,11 @@ public struct DesktopLayout: Codable, Equatable, Sendable {
             web += 1
             return web <= Self.maxWebPages
         }.reversed()
+        if schemaVersion == 1 {
+            // Bản cũ mở app trong cửa sổ nhỏ: phóng to một lần, từ lần ghi sau thì theo người dùng
+            schemaVersion = 2
+            for i in windows.indices { windows[i].maximizeOnce() }
+        }
     }
 
     /// Desktop như lần trước, ở đúng cỡ màn hình đã lưu; gọi `setScreen` sau đó sẽ co theo màn hình mới.
