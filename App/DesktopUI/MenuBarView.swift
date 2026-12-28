@@ -60,7 +60,6 @@ final class MenuBarView: UIView {
 
     /// Đang mở một menu mà rê sang tên khác thì mở luôn menu đó, như macOS.
     func hoveredMenu() { titles.first { $0.hovered }?.action?() }
-    func isTitle(at point: CGPoint) -> Bool { titles.contains { $0.frame.contains(point) } }
 
     override func layoutSubviews() {
         super.layoutSubviews()

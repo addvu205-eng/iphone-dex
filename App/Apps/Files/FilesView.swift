@@ -8,7 +8,7 @@ final class FilesView: UIView, WindowContent {
     private(set) var folder = Documents.root
     private var selected: URL?
 
-    private let side = UIView(), grid = UIScrollView(), heading = UILabel(), empty = MessageView()
+    private let side = UIView(), grid = UIScrollView(), heading = UILabel(), empty = MessageView(), sideLine = UIView(), barLine = UIView()
     private let up = DexButton("chevron.left", name: "Thư mục cha", size: 16)
     private lazy var tools = PillView([up])
     private let places: [(url: URL, button: DexButton)] = [
@@ -23,9 +23,11 @@ final class FilesView: UIView, WindowContent {
         super.init(frame: .zero)
         Documents.prepare()
         side.backgroundColor = .deskSidebar
+        sideLine.backgroundColor = .deskLine
+        barLine.backgroundColor = .deskLine
         grid.contentInsetAdjustmentBehavior = .never
         heading.textColor = .deskText
-        [side, grid, empty, heading, tools].forEach(addSubview)
+        [side, grid, empty, heading, tools, sideLine, barLine].forEach(addSubview)
         for place in places {
             side.addSubview(place.button)
             place.button.action = { [weak self] in self?.open(place.url) }
@@ -141,30 +143,49 @@ final class FilesView: UIView, WindowContent {
     func restyle() { reload() }
     func close() { NotificationCenter.default.removeObserver(self) }
 
-    private var columns: Int { max(1, Int((grid.bounds.width - 24.u) / 116.u)) }
+    private func gridMetrics(for gridWidth: CGFloat) -> (columns: Int, cellWidth: CGFloat, gap: CGFloat, startX: CGFloat) {
+        let pad = gridWidth < 360.u ? 12.u : 24.u
+        // Màn siêu rộng giữ lưới tối đa 1280 và căn giữa để không dàn hàng chục cột
+        let contentWidth = max(0, min(1280.u, gridWidth - pad * 2))
+        let cellWidth = min(124.u, contentWidth)
+        let minGap = 12.u
+        let count = cellWidth > 0 ? max(1, Int((contentWidth + minGap) / (cellWidth + minGap))) : 1
+        let gap: CGFloat = count > 1 ? min(24.u, max(minGap, (contentWidth - CGFloat(count) * cellWidth) / CGFloat(count - 1))) : 0
+        let total = CGFloat(count) * cellWidth + CGFloat(count - 1) * gap
+        let startX = max(pad, (gridWidth - total) / 2)
+        return (count, cellWidth, gap, startX)
+    }
+
+    private var columns: Int { gridMetrics(for: grid.bounds.width).columns }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width = min(170.u, bounds.width * 0.4)
+        let width = min(200.u, bounds.width * 0.36)
         side.frame = CGRect(x: 0, y: 0, width: width, height: bounds.height)
+        sideLine.frame = CGRect(x: width, y: 0, width: 1, height: bounds.height)
         for (i, place) in places.enumerated() { place.button.frame = CGRect(x: 10.u, y: 56.u + CGFloat(i) * 34.u, width: width - 20.u, height: 32.u) }
         add.frame = CGRect(x: 10.u, y: bounds.height - 44.u, width: width - 20.u, height: 32.u)
-        tools.frame = CGRect(x: width + 10.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
+        tools.frame = CGRect(x: width + 14.u, y: 8.u, width: tools.fittingWidth, height: 36.u)
         heading.text = title
         heading.font = .systemFont(ofSize: 15.u, weight: .semibold)
-        heading.frame = CGRect(x: width + 60.u, y: 0, width: max(0, bounds.width - width - 76.u), height: barHeight)
-        grid.frame = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
+        heading.frame = CGRect(x: tools.frame.maxX + 12.u, y: 0, width: max(0, bounds.width - tools.frame.maxX - 24.u), height: barHeight)
+        barLine.frame = CGRect(x: width, y: barHeight - 1, width: max(0, bounds.width - width), height: 1)
+        grid.frame = CGRect(x: width, y: barHeight, width: max(0, bounds.width - width), height: max(0, bounds.height - barHeight))
         empty.frame = grid.frame
+        let cellHeight = 124.u, vGap = 10.u, topPad = 14.u
+        let m = gridMetrics(for: grid.bounds.width)
         for (i, item) in items.enumerated() {
-            item.frame = CGRect(x: 12.u + CGFloat(i % columns) * 116.u, y: 6.u + CGFloat(i / columns) * 122.u, width: 112.u, height: 116.u)
+            let col = CGFloat(i % m.columns), row = CGFloat(i / m.columns)
+            item.frame = CGRect(x: m.startX + col * (m.cellWidth + m.gap), y: topPad + row * (cellHeight + vGap), width: m.cellWidth, height: cellHeight)
         }
-        grid.contentSize = CGSize(width: grid.bounds.width, height: CGFloat((items.count + columns - 1) / columns) * 122.u + 16.u)
+        let rows = (items.count + m.columns - 1) / m.columns
+        let contentH: CGFloat = rows == 0 ? 0 : topPad + CGFloat(rows) * cellHeight + CGFloat(max(0, rows - 1)) * vGap + 16.u
+        grid.contentSize = CGSize(width: grid.bounds.width, height: contentH)
     }
 
     private final class Item: DexControl {
         let url: URL
         private let icon = UIImageView(), label = UILabel()
-        private var isPicture = false
 
         init(_ url: URL) {
             self.url = url
@@ -173,7 +194,7 @@ final class FilesView: UIView, WindowContent {
             label.numberOfLines = 2
             label.textAlignment = .center
             label.lineBreakMode = .byTruncatingMiddle
-            label.font = .systemFont(ofSize: 12.u)
+            label.font = .systemFont(ofSize: 12.5.u)
             label.textColor = .deskText
             accessibilityLabel = url.lastPathComponent
             icon.contentMode = .scaleAspectFit
@@ -196,8 +217,10 @@ final class FilesView: UIView, WindowContent {
         override func layoutSubviews() {
             super.layoutSubviews()
             round(10.u)
-            icon.frame = CGRect(x: 16.u, y: 8.u, width: bounds.width - 32.u, height: 64.u)
-            label.frame = CGRect(x: 4.u, y: 76.u, width: bounds.width - 8.u, height: 34.u)
+            let padX = min(18.u, bounds.width * 0.14)
+            icon.frame = CGRect(x: padX, y: 10.u, width: max(0, bounds.width - padX * 2), height: 68.u)
+            label.font = .systemFont(ofSize: 12.5.u)
+            label.frame = CGRect(x: 6.u, y: 82.u, width: max(0, bounds.width - 12.u), height: 36.u)
         }
     }
 }

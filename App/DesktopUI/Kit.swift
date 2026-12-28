@@ -54,13 +54,9 @@ extension UIView {
     UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: size.u, weight: weight))
 }
 
-@MainActor func ease(_ duration: Double = 0.2, _ changes: @escaping () -> Void, done: (() -> Void)? = nil) {
-    guard !UIAccessibility.isReduceMotionEnabled else {
-        changes()
-        done?()
-        return
-    }
-    UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState], animations: changes) { _ in done?() }
+@MainActor func ease(_ duration: Double = 0.2, _ changes: @escaping () -> Void) {
+    guard !UIAccessibility.isReduceMotionEnabled else { return changes() }
+    UIView.animate(withDuration: duration, delay: 0, options: [.curveEaseOut, .allowUserInteraction, .beginFromCurrentState], animations: changes)
 }
 
 // MARK: Nút

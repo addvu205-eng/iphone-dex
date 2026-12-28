@@ -26,21 +26,24 @@ final class DesktopWindowView: UIView {
             setNeedsLayout()
         }
     }
-    /// Phóng to, bám cạnh, toàn màn hình thì góc vuông hơn.
+    /// Bám cạnh thì góc vuông hơn.
     var isFramed = true { didSet { setNeedsLayout() } }
+    /// Phóng to: phủ kín, không bo góc, không viền.
+    var isMaximized = false { didSet { setNeedsLayout() } }
     var isFullscreen = false { didSet { setNeedsLayout() } }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let radius = isFullscreen ? 0 : isFramed ? 18.u : 10.u
+        let isFlush = isFullscreen || isMaximized
+        let radius = isFlush ? 0 : isFramed ? 18.u : 10.u
         body.frame = bounds
         body.round(radius)
-        body.layer.borderWidth = isFullscreen ? 0 : 0.5
+        body.layer.borderWidth = isFlush ? 0 : 0.5
         body.layer.borderColor = UIColor.deskLine.resolvedColor(with: traitCollection).cgColor
         content.frame = bounds
         lights.isHidden = isFullscreen
         lights.frame = CGRect(x: 19.u - 5.u, y: 14.u, width: 70.u, height: 24.u)
-        layer.shadowOpacity = isFullscreen ? 0 : isActive ? 0.34 : 0.18
+        layer.shadowOpacity = isFlush ? 0 : isActive ? 0.34 : 0.18
         layer.shadowRadius = (isActive ? 24 : 12).u
         layer.shadowOffset = CGSize(width: 0, height: (isActive ? 12 : 6).u)
         layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: radius).cgPath

@@ -96,7 +96,7 @@ Màn hình ngoài không nhận chạm, nên app tự xử lý:
 - Sự kiện này có `isTrusted = false`, nên một số trang (captcha, đăng nhập, thanh toán) có thể từ chối. Khi đó có nút **"Mở trên iPhone"**: đưa đúng trang đó về màn hình iPhone để chạm thật, xong trả lại desktop.
 
 ### Chuột và bàn phím Bluetooth
-- `GCMouse` cho độ dịch chuyển, nút và cuộn. Phím rời đi chung ô nhận phím với bàn phím ảo; không dùng `GCKeyboard` vì nó bỏ qua bộ gõ tiếng Việt.
+- `GCMouse` cho độ dịch chuyển và nút; bánh xe đi qua cử chỉ pan trên iPhone. Phím rời đi chung ô nhận phím với bàn phím ảo; không dùng `GCKeyboard` vì nó bỏ qua bộ gõ tiếng Việt.
 - Theo mô tả của app PXS, chuột cần bật AssistiveTouch một lần. Phải kiểm tra trên máy thật.
 
 ### Đăng nhập Google (bắt buộc, chưa chắc làm được)

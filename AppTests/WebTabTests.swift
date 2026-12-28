@@ -31,15 +31,70 @@ extension AppTests {
         #expect(decide("tel:113", main: false) == .cancel)
     }
 
+    @Test func chonChuoiNhanDangTheoTenMienVaCheDo() {
+        #expect(WebTab.desktopUserAgent.contains("Safari/605.1.15 DeX/1.0"))
+        #expect(!WebTab.desktopUserAgent.contains("Chrome") && !WebTab.desktopUserAgent.lowercased().contains("iphone"))
+        #expect(WebTab.userAgent(for: nil, isDesktop: true) == WebTab.desktopUserAgent)
+        #expect(WebTab.userAgent(for: URL(string: "https://www.google.com/?hl=vi"), isDesktop: true) == WebTab.desktopUserAgent)
+        #expect(WebTab.userAgent(for: URL(string: "https://mail.google.com/"), isDesktop: true) == WebTab.desktopUserAgent)
+        #expect(WebTab.userAgent(for: URL(string: "https://accounts.google.com/v3/signin"), isDesktop: true) == nil)
+        #expect(WebTab.userAgent(for: URL(string: "https://ACCOUNTS.GOOGLE.COM/"), isDesktop: true) == nil)
+        #expect(WebTab.userAgent(for: URL(string: "https://www.google.com/"), isDesktop: false) == nil)
+        #expect(WebTab.userAgent(for: URL(string: "https://accounts.google.com/"), isDesktop: false) == nil)
+    }
+
     @Test func cauHinhGiuDangNhapVaKhongGiaChrome() async throws {
         let tab = WebTab()
         defer { tab.close() }
         #expect(tab.webView.configuration.websiteDataStore.isPersistent)
+        #expect(!(tab.webView.configuration.applicationNameForUserAgent ?? "").contains("DeX"))
         tab.webView.loadHTMLString("<p>a</p>", baseURL: nil)
         try await waitUntil { !tab.webView.isLoading }
         let agent = try #require(try await tab.webView.evaluateJavaScript("navigator.userAgent") as? String)
+        #expect(agent == WebTab.desktopUserAgent)
         #expect(agent.contains("Macintosh"))
+        #expect(agent.contains("DeX/1.0"))
         #expect(!agent.contains("Chrome"))
+    }
+
+    @Test func accountsGoogleDungChuoiMacDinhConTrangKhacCoTenApp() async throws {
+        @MainActor func load(_ tab: WebTab, _ urlString: String) async throws -> String {
+            let url = try #require(URL(string: urlString))
+            let expectedHost = try #require(url.host())
+            tab.isAppLoad = true
+            tab.webView.loadHTMLString("<p>a</p>", baseURL: url)
+            try await waitUntil { tab.host == expectedHost && !tab.webView.isLoading }
+            return try #require(try await tab.webView.evaluateJavaScript("navigator.userAgent") as? String)
+        }
+
+        let tab = WebTab()
+        defer { tab.close() }
+        let google = try await load(tab, "https://www.google.com/")
+        #expect(google.contains("Macintosh") && google.contains("DeX/1.0") && !google.contains("Chrome"))
+
+        let login = try await load(tab, "https://accounts.google.com/")
+        #expect(tab.webView.customUserAgent?.isEmpty != false)
+        #expect(login.contains("Macintosh") && !login.contains("DeX") && !login.contains("Safari/") && !login.contains("Chrome"))
+
+        let backToMail = try await load(tab, "https://mail.google.com/")
+        #expect(tab.webView.customUserAgent == WebTab.desktopUserAgent)
+        #expect(backToMail.contains("Macintosh") && backToMail.contains("DeX/1.0") && !backToMail.contains("Chrome"))
+
+        // Cửa sổ bật lên thừa hưởng cấu hình desktop vẫn phải giữ UA mặc định khi vào accounts.google.com
+        let popup = WebTab(configuration: PageScript.makeConfiguration())
+        defer { popup.close() }
+        #expect(popup.isPopup && popup.webView.customUserAgent == WebTab.desktopUserAgent)
+        let popupLogin = try await load(popup, "https://accounts.google.com/")
+        #expect(popup.webView.customUserAgent?.isEmpty != false)
+        #expect(popupLogin.contains("Macintosh") && !popupLogin.contains("DeX") && !popupLogin.contains("Chrome"))
+
+        // Trang mở trên iPhone không đụng customUserAgent, vào accounts.google.com vẫn là bản desktop mặc định
+        let phone = WebTab(onPhone: true)
+        defer { phone.close() }
+        let phoneGoogle = try await load(phone, "https://www.google.com/")
+        #expect(phone.webView.customUserAgent?.isEmpty != false && phoneGoogle.contains("iPhone") && !phoneGoogle.contains("DeX"))
+        let phoneLogin = try await load(phone, "https://accounts.google.com/")
+        #expect(phone.webView.customUserAgent?.isEmpty != false && phoneLogin.contains("Macintosh") && !phoneLogin.contains("DeX"))
     }
 
     /// Nhấp sang tên miền khác: hủy, tải lại đúng một lần, không lặp vô hạn, báo lỗi mạng một lần.

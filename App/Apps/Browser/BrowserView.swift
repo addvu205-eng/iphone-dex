@@ -287,7 +287,7 @@ final class BrowserView: UIView, WindowContent {
         message.frame = stage.bounds
         for tab in tabs where tab !== onPhone {
             if tab.webView.frame != stage.bounds { tab.webView.frame = stage.bounds }
-            if tab.webView.pageZoom != Desk.unit { tab.webView.pageZoom = Desk.unit }
+            tab.viewport = PageScript.desktopViewport
         }
     }
 

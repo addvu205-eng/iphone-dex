@@ -31,7 +31,8 @@ targets:
         # Ghi chú và file tải về cũng thấy được trong app Tệp của iPhone
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
-        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        # Màn ngang chỉ dành cho video toàn màn hình; `PhoneViewController` giữ app luôn dọc
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
           UISceneConfigurations:

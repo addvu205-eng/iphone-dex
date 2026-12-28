@@ -42,10 +42,20 @@
     waiting = resolve
     target.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
   })
-  // YouTube xin cho cả trang: chỉ phủ trình phát
+  // YouTube xin cho cả trang: trên iPhone thì lấy video trong trình phát
   const player = el => el === document.documentElement || el === document.body
     ? document.querySelector('#movie_player, .html5-video-player, .video-js, .plyr, .jwplayer') ?? el : el
-  const enter = function () { return current ? exit() : ask(player(this), 'dex-fs-on') }
+  // Có chạm thật tức là trang đang mở trên iPhone: dùng trình phát của iOS, xoay ngang được
+  const native = HTMLVideoElement.prototype.webkitEnterFullscreen
+  let touched = -Infinity
+  window.addEventListener('touchend', event => { if (event.isTrusted) touched = performance.now() }, { capture: true, passive: true })
+  const enter = function () {
+    if (current) return exit()
+    const el = player(this), video = el.localName === 'video' ? el : el.querySelector('video')
+    if (!native || !video || performance.now() - touched > 1000) return ask(this, 'dex-fs-on')
+    native.call(video)
+    return Promise.resolve()
+  }
   const exit = () => ask(document, 'dex-fs-off')
   for (const name of ['requestFullscreen', 'webkitRequestFullscreen', 'webkitRequestFullScreen']) Element.prototype[name] = enter
   for (const name of ['webkitEnterFullscreen', 'webkitEnterFullScreen']) HTMLVideoElement.prototype[name] = enter

@@ -11,9 +11,9 @@ enum KeyboardTarget {
 
 /// Ô ẩn trên iPhone luôn giữ bàn phím; chữ và phím chuyển sang nơi đang dùng trên màn hình rời.
 /// Không ghi log và không lưu bất cứ chữ nào.
-final class KeyboardInput: UIView, UITextViewDelegate {
+final class KeyboardInput: UIView, UITextViewDelegate, UITextFieldDelegate {
     var onShortcut: ((KeyPress) -> Bool)?
-    /// Tên miền hoặc tên app đang nhận chữ; `nil` khi không gõ vào đâu.
+    /// Nơi nhận chữ vừa đổi.
     var onChange: (() -> Void)?
     private(set) var target: KeyboardTarget?
     private let field = Field()
@@ -31,6 +31,7 @@ final class KeyboardInput: UIView, UITextViewDelegate {
         secure.frame = CGRect(x: 0, y: 0, width: 300, height: 40)
         field.delegate = self
         field.owner = self
+        secure.delegate = self
         secure.owner = self
         secure.isSecureTextEntry = true
         secure.addTarget(self, action: #selector(secureChanged), for: .editingChanged)
@@ -118,6 +119,13 @@ final class KeyboardInput: UIView, UITextViewDelegate {
         }
     }
 
+    /// Chốt chữ bộ gõ đang ghép dở. Không chốt trước khi nhấp chỗ khác hoặc bấm phím tắt thì chữ đó mất.
+    func commit() {
+        guard field.markedTextRange != nil else { return }
+        field.unmarkText()
+        changed(field.text)
+    }
+
     private func clear() {
         isMirroring = true
         (sent, field.text, secure.text) = ("", "", "")
@@ -159,11 +167,18 @@ final class KeyboardInput: UIView, UITextViewDelegate {
         return false
     }
 
+    /// Nút Return của bàn phím trên màn hình, ở ô mật khẩu và mã.
+    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        press(KeyPress(key: .enter))
+        return false
+    }
+
     // MARK: Phím
 
     /// `true` khi đã xử lý; `false` thì để ô ẩn tự làm.
     @discardableResult
     func press(_ press: KeyPress) -> Bool {
+        commit()
         if onShortcut?(press) == true { return true }
         let command = press.modifiers.contains(.command) || press.modifiers.contains(.control)
         switch target {
@@ -212,8 +227,11 @@ final class KeyboardInput: UIView, UITextViewDelegate {
 
     fileprivate func began(_ presses: Set<UIPress>) -> Set<UIPress> {
         repeating?.invalidate()
-        modifiers = presses.compactMap(\.key).map(Self.modifiers(of:)).reduce(modifiers) { $0.union($1) }
-        guard field.markedTextRange == nil else { return presses }
+        // Lấy đúng phím đang giữ lúc này, không cộng dồn: sót một lần nhả ⌘ thì mọi cú nhấp sau thành ⌘-nhấp
+        if let key = presses.compactMap(\.key).last { modifiers = Self.modifiers(of: key) }
+        // Đang ghép chữ thì phím thường là của bộ gõ, phím tắt thì không
+        guard field.markedTextRange == nil || modifiers.contains(.command) || modifiers == .option && presses.contains(where: { $0.key?.keyCode == .keyboardTab })
+        else { return presses }
         // Cửa sổ có thể đã đổi cỡ: phím lên, xuống phải đi đúng dòng đang thấy
         if case .native(let view, _, _) = target, !view.isSingleLine { field.frame.size.width = max(50, view.bounds.width) }
         return presses.filter { item in
@@ -229,7 +247,14 @@ final class KeyboardInput: UIView, UITextViewDelegate {
     private func repeatKey(_ key: KeyPress) {
         guard key.modifiers.isDisjoint(with: [.command, .option, .control]) else { return }
         repeating = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { _ = self?.press(key) }
+            MainActor.assumeIsolated {
+                // Hộp hỏi hoặc trang vừa hiện trên iPhone, hay vừa rút màn hình: thôi lặp dù phím còn giữ
+                guard Session.phone?.canType == true else {
+                    self?.repeating?.invalidate()
+                    return
+                }
+                self?.press(key)
+            }
         }
     }
 
@@ -303,9 +328,6 @@ final class KeyboardInput: UIView, UITextViewDelegate {
         weak var owner: KeyboardInput?
         override func deleteBackward() {
             if text?.isEmpty != false, let owner, owner.webTarget != nil { _ = owner.press(KeyPress(key: .backspace)) } else { super.deleteBackward() }
-        }
-        override func insertText(_ text: String) {
-            if text == "\n" { _ = owner?.press(KeyPress(key: .enter)) } else { super.insertText(text) }
         }
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
             let rest = owner?.began(presses) ?? presses

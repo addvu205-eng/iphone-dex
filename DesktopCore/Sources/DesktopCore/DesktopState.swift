@@ -16,6 +16,13 @@ public struct DesktopWindow: Codable, Equatable, Identifiable, Sendable {
     public internal(set) var restoreFrame: CGRect
     public internal(set) var presentation = WindowPresentation.normal
     public internal(set) var preMinimizeState = WindowPresentation.normal
+
+    /// Đang thu nhỏ thì vẫn nằm dưới Dock, mở lại mới phóng to. Khung lấy theo màn hình ở `setScreen`.
+    mutating func maximizeOnce() {
+        let isMinimized = presentation == .minimized
+        if (isMinimized ? preMinimizeState : presentation) == .normal { restoreFrame = frame }
+        if isMinimized { preMinimizeState = .maximized } else { presentation = .maximized }
+    }
 }
 
 public struct ResizeEdge: OptionSet, Hashable, Sendable {
@@ -54,6 +61,8 @@ public struct DesktopState: Equatable, Sendable {
     public var workArea: CGRect {
         CGRect(x: 0, y: topInset, width: screenSize.width, height: max(0, screenSize.height - topInset - bottomInset))
     }
+    /// Chỗ của cửa sổ phóng to: tới tận đáy màn hình, Dock hiện đè lên khi cần.
+    public var maximizedArea: CGRect { CGRect(x: 0, y: topInset, width: screenSize.width, height: max(0, screenSize.height - topInset)) }
     public var activeWindowID: UUID? { windows.last { $0.presentation != .minimized }?.id }
     public var isDragging: Bool { drag != nil }
 
@@ -247,8 +256,9 @@ public struct DesktopState: Equatable, Sendable {
     }
 
     private func area(for presentation: WindowPresentation) -> CGRect {
+        if presentation == .maximized { return maximizedArea }
         var area = workArea
-        if presentation != .maximized { area.size.width /= 2 }
+        area.size.width /= 2
         if presentation == .snappedRight { area.origin.x += area.width }
         return area
     }

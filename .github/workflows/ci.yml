@@ -2,6 +2,7 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 # Đẩy tiếp thì bỏ lượt cũ, khỏi chờ máy macOS
@@ -13,60 +14,45 @@ jobs:
   core:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      can_ios: ${{ steps.loc.outputs.can_ios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Kiểm thay đổi có cần chạy máy macOS không
+        id: loc
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base=""
+          if [ "$EVENT" = "pull_request" ]; then
+            base="$BASE_SHA"
+          elif [ "$EVENT" = "push" ] && [ "$REF" != "refs/heads/main" ] && git rev-parse --verify origin/main >/dev/null 2>&1; then
+            base="$(git merge-base origin/main HEAD)"
+          fi
+          files=""
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            files="$(git -c core.quotepath=false diff --no-renames --name-only "$base" HEAD)"
+          fi
+          if [ -z "$files" ] || grep -qvE '^(docs/|specs/|tests/|\.specify/|AGENTS\.md$|README\.md$|scripts/quet-bao-mat\.sh$|\.gitignore$)' <<< "$files"; then
+            echo "can_ios=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "can_ios=false" >> "$GITHUB_OUTPUT"
+          fi
       - run: bash scripts/quet-bao-mat.sh
       - run: python3 -m unittest discover -s tests -v
       - run: swift test --package-path DesktopCore
 
-  app-test:
+  # Gộp build .ipa và test 3 máy ảo vào một máy macOS: giảm từ 4 xuống 1 máy xcode-27 mỗi lượt
+  ios:
+    needs: core
+    if: needs.core.outputs.can_ios == 'true'
     runs-on: xcode-27
-    timeout-minutes: 40
-    # Máy nhỏ nhất chạy được iOS 27 (rộng 375, có nút Home), máy thường và máy gập
-    strategy:
-      fail-fast: false
-      matrix:
-        may: [iPhone 17, iPhone SE (3rd generation), iPhone Duo]
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      DEST: platform=iOS Simulator,name=${{ matrix.may }},OS=27.2
-      MAY: ${{ matrix.may }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: bash scripts/tao-project.sh
-      - run: mkdir -p build/anh
-      - name: Tạo máy ảo nếu image chưa có sẵn
-        run: |
-          xcrun simctl list devices available "iOS 27.2"
-          xcrun simctl list devices available "iOS 27.2" | grep -qF "    $MAY (" ||
-            xcrun simctl create "$MAY" "$MAY"
-      # Build xong mới mở simulator: image này dễ treo khi làm cả hai cùng lúc
-      - run: xcodebuild build-for-testing -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST" -derivedDataPath build
-      - run: >-
-          xcodebuild test-without-building -project IphoneDex.xcodeproj -scheme IphoneDex -destination "$DEST"
-          -derivedDataPath build -parallel-testing-enabled NO -resultBundlePath build/Test.xcresult
-        env:
-          TEST_RUNNER_ANH_CHUP: ${{ github.workspace }}/build/anh
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: anh-giao-dien ${{ matrix.may }}
-          path: build/anh
-          retention-days: 7
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: Test.xcresult ${{ matrix.may }}
-          path: build/Test.xcresult
-          retention-days: 7
-
-  ipa:
-    runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 50
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
@@ -74,20 +60,70 @@ jobs:
         with:
           persist-credentials: false
       - run: bash scripts/tao-project.sh
-      - run: >-
+      # Build xong hết trước khi mở máy ảo: image này dễ treo khi build và chạy simulator cùng lúc
+      - name: Build .ipa không ký
+        run: >-
           xcodebuild build -project IphoneDex.xcodeproj -scheme IphoneDex -configuration Release
-          -destination 'generic/platform=iOS' -derivedDataPath build
+          -destination 'generic/platform=iOS' -derivedDataPath build-ipa
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER"
       - name: Đóng gói và kiểm .ipa
         run: |
-          mkdir Payload
-          cp -R build/Build/Products/Release-iphoneos/IphoneDex.app Payload/
+          mkdir -p Payload
+          cp -R build-ipa/Build/Products/Release-iphoneos/IphoneDex.app Payload/
           test "$(lipo -archs Payload/IphoneDex.app/IphoneDex)" = arm64
           test "$(plutil -extract MinimumOSVersion raw Payload/IphoneDex.app/Info.plist)" = 27.0
           test "$(plutil -extract CFBundleVersion raw Payload/IphoneDex.app/Info.plist)" = "$GITHUB_RUN_NUMBER"
           test ! -e Payload/IphoneDex.app/embedded.mobileprovision
           zip -qry IphoneDex.ipa Payload
           shasum -a 256 IphoneDex.ipa
+      - name: Build test một lần cho cả ba máy ảo
+        run: >-
+          xcodebuild build-for-testing -project IphoneDex.xcodeproj -scheme IphoneDex
+          -destination 'platform=iOS Simulator,name=iPhone 17,OS=27.2' -derivedDataPath build
+      # Máy thường, máy nhỏ nhất chạy iOS 27 (rộng 375, nút Home), và máy gập; tắt máy ảo cũ trước khi mở máy mới
+      - name: Chạy test trên iPhone 17, SE đời 3 và Duo
+        run: |
+          set -euo pipefail
+          set -- build/Build/Products/*.xctestrun
+          test "$#" -eq 1 && test -f "$1"
+          xctestrun="$1"
+          failed=0
+          devices="$(xcrun simctl list devices available "iOS 27.2")"
+          printf '%s\n' "$devices"
+          for pair in "iPhone 17|iPhone-17|0" "iPhone SE (3rd generation)|iPhone-SE-3|1" "iPhone Duo|iPhone-Duo|1"; do
+            IFS='|' read -r may slug chi_iphone <<< "$pair"
+            echo "::group::$may"
+            grep -qF "    $may (" <<< "$devices" || xcrun simctl create "$may" "$may"
+            anh_dir="$GITHUB_WORKSPACE/build/anh/$slug"
+            mkdir -p "$anh_dir"
+            if TEST_RUNNER_ANH_CHUP="$anh_dir" TEST_RUNNER_ANH_CHI_IPHONE="$chi_iphone" \
+              xcodebuild test-without-building -xctestrun "$xctestrun" \
+              -destination "platform=iOS Simulator,name=$may,OS=27.2" \
+              -parallel-testing-enabled NO -resultBundlePath "build/Test-$slug.xcresult"; then
+              :
+            else
+              rc=$?
+              echo "::error::Test trượt trên $may (mã $rc)"
+              failed=1
+            fi
+            xcrun simctl shutdown all || true
+            echo "::endgroup::"
+          done
+          exit "$failed"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: anh-giao-dien
+          path: build/anh
+          retention-days: 7
+          if-no-files-found: ignore
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Test.xcresult
+          path: build/Test-*.xcresult
+          retention-days: 7
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: IphoneDex.ipa

@@ -5,6 +5,44 @@
   if (globalThis.dex) return
   const doc = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('')
 
+  // MARK: Bề rộng trang
+
+  // WebKit trên iPhone xếp trang rộng 980, hoặc theo số trang khai, rồi phóng: trang bị to lên hay tràn khỏi cửa sổ.
+  // App khai thay. WebKit nhận ngay lúc gắn vào nên gỡ luôn
+  let viewportContent = '__VIEWPORT__'
+  const root = /(^|\.)accounts\.(google|youtube)\.com$/.test(location.hostname) ? null : document.documentElement
+  const ownsViewport = window === top && root
+  // iOS tự phóng chữ ở vài đoạn, làm chữ to nhỏ lẫn lộn trên màn rộng
+  root?.style.setProperty('-webkit-text-size-adjust', 'none')
+  const declare = () => {
+    const meta = document.createElement('meta')
+    meta.name = 'viewport'
+    meta.content = viewportContent
+    root.append(meta)
+    meta.remove()
+  }
+  if (ownsViewport) {
+    declare()
+    // Thẻ của trang đến sau thì khai đè lên
+    let last = null, content = ''
+    const watch = new MutationObserver(() => {
+      const meta = [...document.querySelectorAll('meta[name=viewport i]')].at(-1)
+      if (!meta || (meta === last && meta.content === content)) return
+      ;[last, content] = [meta, meta.content]
+      declare()
+    })
+    watch.observe(document, { childList: true, subtree: true })
+    document.addEventListener('DOMContentLoaded', () => {
+      watch.disconnect()
+      if (document.head) watch.observe(document.head, { childList: true, subtree: true, attributeFilter: ['content'] })
+    })
+  }
+  function viewport(e) {
+    viewportContent = e.content
+    if (ownsViewport) declare()
+    return { ok: true }
+  }
+
   // MARK: Tìm phần tử
 
   const up = el => el.assignedSlot || el.parentElement || el.getRootNode().host || null
@@ -256,12 +294,15 @@
     const where = () => boxes.map(b => b.scrollLeft + ',' + b.scrollTop).join()
     const before = where()
     if (el && !e.own) {
-      const event = new WheelEvent('wheel', {
-        bubbles: true, cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, deltaX: dx, deltaY: dy,
-        ctrlKey: !!((e.mods ?? 0) & 2),
-      })
-      // WebKit có thể tự cuộn theo cả sự kiện giả: vị trí đã đổi thì thôi
-      if (!el.dispatchEvent(event) || where() !== before) { draw(); return { doc, moved: true } }
+      // Google Maps chỉ nghe tên cũ `mousewheel`; WebKit chỉ tự đổi tên cho sự kiện thật
+      for (const type of ['wheel', 'mousewheel']) {
+        const event = new WheelEvent(type, {
+          bubbles: true, cancelable: true, composed: true, view: window, clientX: p.x, clientY: p.y, deltaX: dx, deltaY: dy,
+          ctrlKey: !!((e.mods ?? 0) & 2),
+        })
+        // WebKit có thể tự cuộn theo cả sự kiện giả: vị trí đã đổi thì thôi
+        if (!el.dispatchEvent(event) || where() !== before) { draw(); return { doc, moved: true } }
+      }
     }
     for (const box of boxes) {
       const style = getComputedStyle(box), isRoot = box === root
@@ -352,12 +393,12 @@
   function edit(e) {
     const el = active()
     if (e.doc !== doc || kindOf(el) === 'none') return { ok: false }
-    if (e.deleteCount > typed.length) return { ok: false, changed: true }
-    if (e.deleteCount && !selectBack(el, e.deleteCount, typed.slice(-e.deleteCount))) return { ok: false, changed: true }
+    if (e.deleteCount > typed.length) return { ok: false }
+    if (e.deleteCount && !selectBack(el, e.deleteCount, typed.slice(-e.deleteCount))) return { ok: false }
     const single = !e.deleteCount && [...e.insert].length === 1 ? keyOf(e.insert) : { key: 'Unidentified', code: '', keyCode: 229 }
     const allowed = fireKey(el, 'keydown', single)
     if (!allowed && single.keyCode !== 229) { fireKey(el, 'keyup', single); return { ok: false } }
-    if (!(e.insert ? insert(el, e.insert) : erase(el, e.deleteCount))) return { ok: false, changed: true }
+    if (!(e.insert ? insert(el, e.insert) : erase(el, e.deleteCount))) return { ok: false }
     typed = typed.slice(0, typed.length - e.deleteCount) + e.insert
     fireKey(el, 'keyup', single)
     check()
@@ -639,7 +680,8 @@
     for (const [x, css] of saved) x.style.cssText = css
     saved = []
     full = on ? el : null
-    if (!on) return
+    // Trang xin cho cả `<html>` (YouTube): gốc đã kín cửa sổ, trang tự xếp trình phát. Phủ thêm thì hai bên giẫm nhau
+    if (!on || el === document.documentElement) return
     const set = (x, style) => {
       saved.push([x, x.style.cssText])
       for (const [name, value] of Object.entries(style)) x.style.setProperty(name, value, 'important')
@@ -666,5 +708,5 @@
     return { ok: true }
   }
 
-  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen }
+  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen, viewport }
 })()

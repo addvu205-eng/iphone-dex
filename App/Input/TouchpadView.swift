@@ -10,7 +10,6 @@ final class TouchpadView: UIView {
     private var lastScroll = 0.0
     private var link: CADisplayLink?
     private let tap = UIImpactFeedbackGenerator(style: .light)
-    private var hoverPoint: CGPoint?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -26,32 +25,13 @@ final class TouchpadView: UIView {
                 return true
             }
         }
-        // Chuột qua AssistiveTouch: di là hover, bánh xe là pan
-        addGestureRecognizer(UIHoverGestureRecognizer(target: self, action: #selector(hovered)))
-        let wheel = UIPanGestureRecognizer(target: self, action: #selector(wheeled))
-        wheel.allowedScrollTypesMask = .all
-        wheel.allowedTouchTypes = []
-        addGestureRecognizer(wheel)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    @objc private func hovered(_ gesture: UIHoverGestureRecognizer) {
-        let point = gesture.location(in: self)
-        defer { hoverPoint = gesture.state == .ended || gesture.state == .cancelled ? nil : point }
-        guard !MouseInput.isDirect, let old = hoverPoint, old != point else { return }
-        onInput?(.move(delta: CGPoint(x: point.x - old.x, y: point.y - old.y), dt: 1 / 60))
-    }
-
-    @objc private func wheeled(_ gesture: UIPanGestureRecognizer) {
-        let delta = gesture.translation(in: self)
-        gesture.setTranslation(.zero, in: self)
-        if !MouseInput.isDirect, delta != .zero { onInput?(.scroll(delta: CGPoint(x: -delta.x, y: -delta.y))) }
-    }
-
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         stopGliding()
-        guard !MouseInput.isDirect else { return }
-        for touch in touches {
+        // Nhấp chuột do `MousePad` nhận, ở đây chỉ có ngón tay
+        for touch in touches where touch.type != .indirectPointer {
             nextID += 1
             ids[touch] = nextID
             send(pad.began(id: nextID, at: touch.location(in: self), time: touch.timestamp), at: touch.timestamp)
@@ -75,6 +55,7 @@ final class TouchpadView: UIView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard touches.contains(where: { ids[$0] != nil }) else { return }
         ids = [:]
         send(pad.cancelled(), at: 0)
     }

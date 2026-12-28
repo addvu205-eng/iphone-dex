@@ -112,8 +112,8 @@ iOS đã có bộ gõ Telex; app chỉ quan sát **kết quả** trong ô nhận
 ## 4. Chuột Bluetooth (US3)
 
 - iPhone chỉ nhận chuột qua AssistiveTouch và nút chuột đôi khi không tới `GCMouse`: theo [mã Moonlight](https://github.com/moonlight-stream/moonlight-ios/blob/master/Limelight/Input/StreamView.m). App có màn hướng dẫn bật: Cài đặt > Trợ năng > Cảm ứng > AssistiveTouch > Thiết bị ([Apple](https://support.apple.com/en-us/111775)).
-- `mouseMovedHandler` cho độ dịch chuyển thô ([ĐÃ KIỂM CHỨNG](https://developer.apple.com/documentation/gamecontroller/gcmousemoved.md)) → `.move` (đảo dấu y); nút trái, phải → `.down/.up`; `scroll` → `.scroll`. Dấu các trục: CHƯA RÕ.
-- **Chống nhấp đôi:** `TouchpadView` xử lý `UITouch.type == .indirectPointer` thành nút chuột **tới khi** `GCMouse` gửi sự kiện nút đầu tiên, sau đó bỏ qua loại chạm này.
+- `mouseMovedHandler` cho độ dịch chuyển thô ([ĐÃ KIỂM CHỨNG](https://developer.apple.com/documentation/gamecontroller/gcmousemoved.md)) → `.move` (đảo dấu y); nút trái, phải → `.down/.up`. Bánh xe đi qua pan của `MousePad` → `.scroll`, không nghe `scroll` của `GCMouse`. Dấu các trục: CHƯA RÕ.
+- **Chống nhấp đôi:** `MousePad` xử lý `UITouch.type == .indirectPointer` thành nút chuột; `MouseMerge` bỏ đường này cho từng nút **từ khi** `GCMouse` gửi sự kiện của nút đó.
 - **Khóa con trỏ:** `prefersPointerLocked` chỉ là mong muốn, "the system may not honor the request" ([ĐÃ KIỂM CHỨNG](https://developer.apple.com/documentation/uikit/uiviewcontroller/preferspointerlocked.md)). Không dựa vào nó.
 - CHƯA RÕ: con trỏ AssistiveTouch chạm mép iPhone thì `GCMouse` còn gửi dịch chuyển không; nhấp chuột có bấm nhầm nút trên iPhone không (nếu có, ẩn hàng nút khi chuột đang nối).
 - Vì vậy US3 **bắt đầu bằng bản thử ngắn hiện số liệu trên iPhone**. Nếu dịch chuyển dừng ở mép thì FR-014 không đạt được bằng API công khai: báo Giám đốc.

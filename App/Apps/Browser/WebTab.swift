@@ -37,7 +37,20 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     private static let all = NSHashTable<WebTab>.weakObjects()
     static var liveCount: Int { all.allObjects.filter { !$0.isClosed }.count }
     static let tooMany = "Đang mở \(DesktopLayout.maxWebPages) trang, là mức tối đa. Hãy đóng bớt một trang."
+    /// Trang desktop thêm nhận dạng Safari và tên app để Google trả bản mới; khung chính `accounts.google.com` để `nil` giữ nguyên UA gốc (quyết định 15).
+    static let desktopUserAgent =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Safari/605.1.15 DeX/1.0"
     private var isClosed = false
+    private let isDesktop: Bool
+
+    /// Cỡ trang: theo cỡ giao diện trên màn hình rời, theo bề ngang máy khi mở trên iPhone.
+    var viewport = PageScript.desktopViewport {
+        didSet {
+            guard viewport != oldValue, isDesktop else { return }
+            PageScript.addScripts(to: webView.configuration.userContentController, viewport: viewport)
+            Task { _ = await call("viewport", ["content": viewport], in: nil) }
+        }
+    }
 
     /// Lần tải do app gọi, gồm cả các chuyển hướng của nó.
     var isAppLoad = false
@@ -45,16 +58,22 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     init(configuration: WKWebViewConfiguration? = nil, onPhone: Bool = false) {
         isPopup = configuration != nil
-        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 640), configuration: configuration ?? PageScript.makeConfiguration(onPhone: onPhone))
+        let resolved = configuration ?? PageScript.makeConfiguration(onPhone: onPhone)
+        isDesktop = resolved.defaultWebpagePreferences.preferredContentMode == .desktop
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1024, height: 640), configuration: resolved)
         super.init()
         Self.all.add(self)
+        applyUserAgent(for: nil)
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        // iOS làm nhòe mép trên khi trang chạm mép màn hình, tức là lúc xem video toàn màn hình
+        webView.scrollView.topEdgeEffect.isHidden = true
         let changed: @MainActor () -> Void = { [weak self] in self?.onChange?() }
         observers = [
             webView.observe(\.title) { _, _ in MainActor.assumeIsolated(changed) },
+            webView.observe(\.isLoading) { _, _ in MainActor.assumeIsolated(changed) },
             webView.observe(\.estimatedProgress) { _, _ in MainActor.assumeIsolated(changed) },
             webView.observe(\.canGoBack) { _, _ in MainActor.assumeIsolated(changed) },
             webView.observe(\.canGoForward) { _, _ in MainActor.assumeIsolated(changed) },
@@ -83,6 +102,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     func load(_ request: URLRequest) {
         isAppLoad = true
         failure = nil
+        applyUserAgent(for: request.url)
         webView.load(request)
         onChange?()
     }
@@ -111,12 +131,24 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         return leavesSite && !isAppLoad ? .load : .allow
     }
 
+    static func isGoogleLogin(_ url: URL?) -> Bool { url?.host()?.lowercased() == "accounts.google.com" }
+
+    static func userAgent(for url: URL?, isDesktop: Bool) -> String? {
+        isDesktop && !isGoogleLogin(url) ? desktopUserAgent : nil
+    }
+
+    private func applyUserAgent(for url: URL?) {
+        let agent = Self.userAgent(for: url, isDesktop: isDesktop)
+        if webView.customUserAgent != agent { webView.customUserAgent = agent }
+    }
+
     func webView(
         _ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences,
         decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy, WKWebpagePreferences) -> Void
     ) {
+        let isMain = action.targetFrame?.isMainFrame == true
         // Đăng nhập Google chỉ dùng một cấu hình đã chọn (research.md, quyết định 15), kể cả từ trang bản di động
-        if action.targetFrame?.isMainFrame == true, action.request.url?.host() == "accounts.google.com" { preferences.preferredContentMode = .desktop }
+        if isMain, Self.isGoogleLogin(action.request.url) { preferences.preferredContentMode = .desktop }
         // `<a download>` của trang tự tạo thường là blob, không đi qua bước chặn scheme
         if action.shouldPerformDownload, ["http", "https", "blob", "data"].contains(action.request.url?.scheme?.lowercased()) {
             return decisionHandler(.download, preferences)
@@ -126,6 +158,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
             isMainFrame: action.targetFrame?.isMainFrame ?? true, type: action.navigationType, from: host,
             // Mở cửa sổ mới (khung đích nil) thì `createWebViewWith` lo; trang bật lên mà tải lại thì đứt nối với trang mẹ
             isAppLoad: isAppLoad || isPopup || action.targetFrame == nil)
+        if decision == .allow, isMain { applyUserAgent(for: action.request.url) }
         decisionHandler(decision == .allow ? .allow : .cancel, preferences)
         if decision == .load { load(action.request) }
     }
@@ -165,6 +198,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
             return nil
         }
         let popup = WebTab(configuration: configuration)
+        popup.applyUserAgent(for: action.request.url)
         onOpen?(nil, popup)
         return popup.webView
     }

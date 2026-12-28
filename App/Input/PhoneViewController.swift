@@ -5,7 +5,7 @@ import UIKit
 /// Màn iPhone: app chạm trực tiếp khi chưa nối màn hình, touchpad và bàn phím khi đã nối, và trang "Mở trên iPhone".
 final class PhoneViewController: UIViewController {
     let home = PhoneHome()
-    private let padArea = UIView()
+    private let padArea = MousePad()
     let touchpad = TouchpadView()
     let mouse = MouseInput()
     private let hostLabel = UILabel()
@@ -20,11 +20,14 @@ final class PhoneViewController: UIViewController {
         keyboard.showsKeyboard.toggle()
     }
     private lazy var pageButton = make(nil, "Mở trên iPhone", text: "Mở trên iPhone") { Session.desktop.openOnPhone() }
+    private lazy var mouseButton = make("computermouse", "Cách nối chuột Bluetooth", text: "Cách nối chuột Bluetooth") { MouseInput.showGuide() }
     private var keyboard: KeyboardInput { Session.desktop.keyboard }
 
     override var prefersStatusBarHidden: Bool { Session.isConnected && page == nil }
     override var prefersHomeIndicatorAutoHidden: Bool { Session.isConnected }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { Session.isConnected ? .all : [] }
+    /// App luôn dọc. Info.plist cho cả màn ngang chỉ để video toàn màn hình, là cửa sổ riêng của iOS, xoay được.
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -37,10 +40,26 @@ final class PhoneViewController: UIViewController {
         home.didMove(toParent: self)
         buildPad()
         view.addSubview(keyboard)
-        let send: (PointerInput) -> Void = { Session.desktop.send($0) }
+        let send: (PointerInput) -> Void = {
+            if case .down = $0 { Session.desktop.keyboard.commit() }
+            Session.desktop.send($0)
+        }
         touchpad.onInput = send
-        mouse.onInput = send
-        mouse.onChange = { Session.desktop.settingsChanged() }
+        padArea.onInput = { [mouse] in mouse.receive($0, isDirect: false) }
+        mouse.onInput = { [weak self] input in
+            guard let self else { return }
+            // Đang chạm trên iPhone thì chuột là của iPhone, không được bấm lên desktop không ai nhìn
+            if canType { return send(input) }
+            switch input {
+            case .up, .cancel: if Session.isConnected { send(.cancel) }
+            default: break
+            }
+        }
+        mouse.onChange = { [weak self] in
+            Session.desktop.settingsChanged()
+            self?.updateHost()
+            NotificationCenter.default.post(name: .mouseChanged, object: nil)
+        }
         keyboard.onChange = { [weak self] in self?.updateHost() }
         Downloads.shared.onNotice = { Session.notify($0) }
         Downloads.shared.onFinish = { [weak self] in if Session.isConnected { Session.desktop.downloaded($0) } else { self?.downloaded($0) } }
@@ -81,7 +100,7 @@ final class PhoneViewController: UIViewController {
         updateHost()
     }
 
-    /// Hộp hỏi hoặc trang trên iPhone đang cần bàn phím thì ô ẩn không được giành.
+    /// Hộp hỏi hoặc trang trên iPhone đang cần bàn phím và chuột thì desktop không được giành.
     var canType: Bool { Session.isConnected && page == nil && presentedViewController == nil }
 
     private func updateHost() {
@@ -90,6 +109,7 @@ final class PhoneViewController: UIViewController {
         } else {
             hostLabel.text = keyboard.isTyping ? "Đang gõ vào \(Session.desktop.activeTitle)" : nil
         }
+        mouseButton.isHidden = mouse.isWorking || hostLabel.text != nil
         pageButton.isEnabled = Session.desktop.activeWeb != nil
         keyboardButton.isEnabled = keyboard.isTyping
     }
@@ -130,7 +150,7 @@ final class PhoneViewController: UIViewController {
         let escape = key("Esc", .escape), tab = key("Tab", .tab), enter = make("return", "Enter") { Session.desktop.keyboard.press(KeyPress(key: .enter)) }
         let row = UIStackView(arrangedSubviews: [keyboardButton, escape, tab, enter, pageButton])
         row.spacing = 6
-        let stack = UIStackView(arrangedSubviews: [touchpad, hostLabel, row])
+        let stack = UIStackView(arrangedSubviews: [touchpad, mouseButton, hostLabel, row])
         stack.axis = .vertical
         stack.spacing = 10
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -149,6 +169,7 @@ final class PhoneViewController: UIViewController {
             stack.trailingAnchor.constraint(equalTo: padArea.trailingAnchor, constant: -12),
             stack.bottomAnchor.constraint(equalTo: view.keyboardLayoutGuide.topAnchor, constant: -8),
             row.heightAnchor.constraint(equalToConstant: 48),
+            mouseButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             hint.centerXAnchor.constraint(equalTo: touchpad.centerXAnchor),
             hint.centerYAnchor.constraint(equalTo: touchpad.centerYAnchor),
             hint.widthAnchor.constraint(lessThanOrEqualTo: touchpad.widthAnchor, constant: -32),
@@ -308,9 +329,15 @@ private final class PhonePage: UIViewController {
         bar.spacing = 4
         if isStandalone { buildAddress() }
         address.isHidden = true
-        let page = web.webView
-        page.pageZoom = 1
-        page.allowsBackForwardNavigationGestures = true
+        // Vào toàn màn hình thì WebKit nhấc web view đi rồi gắn lại theo khung, ràng buộc mất hết: đặt ràng buộc cho khung chứa
+        let page = UIView(frame: view.bounds)
+        web.webView.frame = page.bounds
+        web.webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        page.addSubview(web.webView)
+        web.viewport = PageScript.phoneViewport
+        web.webView.allowsBackForwardNavigationGestures = true
+        // Trang xuống tới sát đáy màn hình
+        view.keyboardLayoutGuide.usesBottomSafeArea = false
         for item in [bar, page, message] {
             item.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(item)
@@ -403,6 +430,6 @@ private final class PhonePage: UIViewController {
         web.onChange = oldChange
         web.onOpen = oldOpen
         web.webView.removeFromSuperview()
-        web.webView.translatesAutoresizingMaskIntoConstraints = true
+        web.webView.autoresizingMask = []
     }
 }
