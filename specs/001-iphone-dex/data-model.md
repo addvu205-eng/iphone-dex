@@ -31,13 +31,13 @@ normal ⇄ maximized ⇄ snappedLeft/Right     vào trạng thái bám: giữ re
 | `liveWebPages` | `Int` | ≤ 6, gồm tab, popup và cửa sổ thu nhỏ |
 | `activeDrag` | nội bộ | Không lưu |
 
-`workArea` là màn hình trừ hai lề. Cửa sổ phóng to và bám cạnh lấp đúng `workArea`.
+`workArea` là màn hình trừ hai lề. Cửa sổ bám cạnh lấp nửa `workArea`; cửa sổ phóng to lấp `maximizedArea`, từ dưới thanh menu tới tận đáy màn hình.
 
 ## DesktopLayout (JSON, `Application Support/desktop-layout.json`)
 
 | Trường | Kiểu | Ràng buộc |
 |---|---|---|
-| `schemaVersion` | `Int` | `1`; khác thì coi như hỏng |
+| `schemaVersion` | `Int` | `2`. Đọc `1` (tới bản 36) thì phóng to mọi cửa sổ một lần, `restoreFrame` là khung cũ, rồi ghi lại thành `2`. Số khác thì coi như hỏng |
 | `windows`, `activeWindowID` | như trên | Quá 6 cửa sổ web: giữ 6 cửa sổ trên cùng |
 | `preferences` | `DesktopPreferences` | |
 

@@ -16,6 +16,13 @@ public struct DesktopWindow: Codable, Equatable, Identifiable, Sendable {
     public internal(set) var restoreFrame: CGRect
     public internal(set) var presentation = WindowPresentation.normal
     public internal(set) var preMinimizeState = WindowPresentation.normal
+
+    /// Đang thu nhỏ thì vẫn nằm dưới Dock, mở lại mới phóng to. Khung lấy theo màn hình ở `setScreen`.
+    mutating func maximizeOnce() {
+        let isMinimized = presentation == .minimized
+        if (isMinimized ? preMinimizeState : presentation) == .normal { restoreFrame = frame }
+        if isMinimized { preMinimizeState = .maximized } else { presentation = .maximized }
+    }
 }
 
 public struct ResizeEdge: OptionSet, Hashable, Sendable {

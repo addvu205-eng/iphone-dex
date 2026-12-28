@@ -39,10 +39,53 @@ import Testing
     #expect(preferences.scale == 1.2)
 }
 
+/// File do bản 36 ghi: mọi cửa sổ phóng to đúng một lần, khung cũ còn để thu lại, nội dung giữ nguyên.
+@Test func fileBanCuThiPhongToMotLan() throws {
+    let screen = CGSize(width: 1920, height: 1080)
+    // Khung đi qua phép co theo màn hình nên có sai số làm tròn
+    func near(_ a: CGRect?, _ b: CGRect) -> Bool {
+        guard let a else { return false }
+        return abs(a.minX - b.minX) + abs(a.minY - b.minY) + abs(a.width - b.width) + abs(a.height - b.height) < 0.01
+    }
+    func onScreen(_ data: Data) throws -> DesktopState {
+        var state = try DesktopLayout(decoding: data).state
+        state.setScreen(screen, topInset: 29, bottomInset: 80)
+        return state
+    }
+    var before = DesktopState()
+    before.setScreen(screen, topInset: 29, bottomInset: 80)
+    let web = before.open(.web, title: "YouTube", contentRef: "https://www.youtube.com/", size: CGSize(width: 1040, height: 680))
+    let note = before.open(.notes, title: "Việc", contentRef: "Ghi chú/Việc.txt", size: CGSize(width: 960, height: 560))
+    let half = before.open(.files, title: "File", size: CGSize(width: 800, height: 510))
+    let small = [web, note, half].map { before.window($0)!.frame }
+    before.toggle(half, .snappedLeft)
+    before.minimize(note)
+    let new = String(decoding: try DesktopLayout(state: before, preferences: .init()).encoded(), as: UTF8.self)
+    let old = new.replacingOccurrences(of: #""schemaVersion":2"#, with: #""schemaVersion":1"#)
+    #expect(old != new)
+
+    var state = try onScreen(Data(old.utf8))
+    #expect(state.windows.map(\.id) == before.windows.map(\.id) && state.windows.map(\.contentRef) == before.windows.map(\.contentRef))
+    #expect(state.windows.map(\.title) == before.windows.map(\.title))
+    #expect(state.window(note)?.presentation == .minimized)
+    state.focus(note)
+    for (id, frame) in zip([web, note, half], small) {
+        #expect(state.window(id)?.presentation == .maximized && state.window(id)?.frame == state.maximizedArea)
+        state.toggle(id, .maximized)
+        #expect(state.window(id)?.presentation == .normal && near(state.window(id)?.frame, frame))
+    }
+
+    // Người dùng đã tự thu lại: lần sau mở vẫn nhỏ, bấm trên Dock chỉ đưa lên trước
+    var again = try onScreen(DesktopLayout(state: state, preferences: .init()).encoded())
+    #expect(again.windows.map(\.id) == state.windows.map(\.id) && again.windows.allSatisfy { $0.presentation == .normal })
+    again.focus(web)
+    #expect(again.activeWindowID == web && near(again.window(web)?.frame, small[0]))
+}
+
 @Test func fileHongThiNemLoi() throws {
     let good = String(decoding: try DesktopLayout(state: DesktopState(), preferences: .init()).encoded(), as: UTF8.self)
     #expect(throws: Never.self) { try DesktopLayout(decoding: Data(good.utf8)) }
-    for bad in ["", "{", "[]", good.replacingOccurrences(of: #""schemaVersion":1"#, with: #""schemaVersion":99"#)] {
+    for bad in ["", "{", "[]", good.replacingOccurrences(of: #""schemaVersion":2"#, with: #""schemaVersion":99"#)] {
         #expect(throws: (any Error).self) { try DesktopLayout(decoding: Data(bad.utf8)) }
     }
 }
