@@ -1,19 +1,21 @@
 /// Một con chuột tới app bằng hai đường: GameController (thẳng) và AssistiveTouch.
 /// Loại sự kiện nào đã đến thẳng thì từ đó bỏ đường kia; loại nào chưa thì vẫn nhận, vì iPhone có khi chỉ cho di mà không cho nút.
 public struct MouseMerge: Sendable {
-    private enum Kind: Hashable { case move, scroll, button(PointerButton) }
+    private enum Kind: Hashable { case move, button(PointerButton) }
     private var direct: Set<Kind> = []
     /// Nút đang giữ, và có phải đường thẳng báo không.
     private var held: [PointerButton: Bool] = [:]
 
     public init() {}
 
+    public var isHolding: Bool { !held.isEmpty }
+
     /// `false`: đường kia đã gửi rồi, bỏ qua.
     public mutating func accept(_ input: PointerInput, isDirect: Bool) -> Bool {
         let kind: Kind
         switch input {
         case .move: kind = .move
-        case .scroll: kind = .scroll
+        case .scroll: return true  // chỉ có một đường
         case .down(let button), .up(let button): kind = .button(button)
         case .cancel:
             let count = held.count

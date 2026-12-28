@@ -28,8 +28,8 @@ final class MousePad: UIView, UIPointerInteractionDelegate {
 
     fileprivate func moved(to point: CGPoint) {
         defer { last = point }
-        guard let last, last != point else { return }
-        onInput?(.move(delta: CGPoint(x: point.x - last.x, y: point.y - last.y), dt: 1 / 60))
+        guard let old = last, old != point else { return }
+        onInput?(.move(delta: CGPoint(x: point.x - old.x, y: point.y - old.y), dt: 1 / 60))
     }
 
     func pointerInteraction(_ interaction: UIPointerInteraction, regionFor request: UIPointerRegionRequest, defaultRegion: UIPointerRegion) -> UIPointerRegion? {
@@ -46,6 +46,7 @@ final class MousePad: UIView, UIPointerInteractionDelegate {
 /// Nhấp chuột là của desktop: nhận ngay từ lúc nhấn, để nút trên iPhone nằm dưới con trỏ không bị bấm nhầm.
 private final class MouseClicks: UIGestureRecognizer {
     private var button = PointerButton.left
+    private var isDown = false
     private weak var pad: MousePad?
 
     init(_ pad: MousePad) {
@@ -58,6 +59,7 @@ private final class MouseClicks: UIGestureRecognizer {
         guard state == .possible, let touch = touches.first else { return }
         state = .began
         button = event.buttonMask.contains(.secondary) ? .right : .left
+        isDown = true
         pad?.moved(to: touch.location(in: pad))
         pad?.onInput?(.down(button))
     }
@@ -69,12 +71,27 @@ private final class MouseClicks: UIGestureRecognizer {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        release(.up(button))
         state = .ended
-        pad?.onInput?(.up(button))
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        release(.cancel)
         state = .cancelled
-        pad?.onInput?(.cancel)
+    }
+
+    private func release(_ input: PointerInput) {
+        guard isDown else { return }
+        isDown = false
+        pad?.onInput?(input)
+    }
+
+    /// Bánh xe đang trôi theo quán tính không được nuốt cú nhấp.
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    /// Cử chỉ bị dừng giữa chừng thì không có `touchesEnded`: nhả nút ở đây, không thì kẹt.
+    override func reset() {
+        super.reset()
+        release(.cancel)
     }
 }

@@ -40,13 +40,20 @@ final class PhoneViewController: UIViewController {
         home.didMove(toParent: self)
         buildPad()
         view.addSubview(keyboard)
-        let send: (PointerInput) -> Void = { Session.desktop.send($0) }
+        let send: (PointerInput) -> Void = {
+            if case .down = $0 { Session.desktop.keyboard.commit() }
+            Session.desktop.send($0)
+        }
         touchpad.onInput = send
         padArea.onInput = { [mouse] in mouse.receive($0, isDirect: false) }
         mouse.onInput = { [weak self] input in
             guard let self else { return }
             // Đang chạm trên iPhone thì chuột là của iPhone, không được bấm lên desktop không ai nhìn
-            if canType { send(input) } else if Session.isConnected, case .up = input { send(.cancel) }
+            if canType { return send(input) }
+            switch input {
+            case .up, .cancel: if Session.isConnected { send(.cancel) }
+            default: break
+            }
         }
         mouse.onChange = { [weak self] in
             Session.desktop.settingsChanged()
