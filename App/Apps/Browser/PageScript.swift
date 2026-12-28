@@ -13,7 +13,8 @@ import WebKit
     static var screen = CGSize(width: 1440, height: 810)
     private static let router = Router()
 
-    /// Chuỗi nhận dạng để nguyên mặc định; kho cookie mặc định nằm trên đĩa nên giữ được đăng nhập (FR-022).
+    /// Giữ `applicationNameForUserAgent` mặc định để `accounts.google.com` luôn dùng UA gốc (FR-022); `WebTab` đặt UA desktop cho trang khác.
+    /// Kho cookie mặc định nằm trên đĩa nên giữ được đăng nhập.
     /// `onPhone`: trang mở riêng trên iPhone, chạm trực tiếp nên dùng bản di động và không chèn gì vào trang.
     static func makeConfiguration(onPhone: Bool = false) -> WKWebViewConfiguration {
         let configuration = WKWebViewConfiguration()
