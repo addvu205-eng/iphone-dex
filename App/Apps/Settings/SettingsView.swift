@@ -81,7 +81,8 @@ final class SettingsView: UIView, WindowContent {
                 desktop.updatePreferences { $0.cursorSensitivity = value }
             })
             add("Chuột", trailing(Session.phone?.mouse.status ?? "Chưa thấy chuột"))
-            note("Chuột đã nối mà con trỏ không chạy: trên iPhone, vào Cài đặt, Trợ năng, Cảm ứng rồi bật AssistiveTouch.")
+            add("Con trỏ không chạy theo chuột", button("Xem cách nối trên iPhone") { MouseInput.showGuide() })
+            note("iPhone chỉ nhận chuột khi bật AssistiveTouch. Ghép chuột trong mục Bluetooth thôi thì chưa đủ.")
         case .web:
             add("Đăng nhập, cookie và dữ liệu trang web", button("Xóa dữ liệu web…") { Self.askClear() })
             note("Xóa xong thì mọi trang, gồm cả Google, đều phải đăng nhập lại. Ghi chú và file không bị ảnh hưởng.")

@@ -3,10 +3,17 @@ import UIKit
 
 /// Cùng một bộ cài đặt với cửa sổ Cài đặt trên desktop.
 final class PhoneSettings: UITableViewController {
-    private var sections: [(title: String, cells: [UITableViewCell], note: String?)] = []
+    private var sections: [(title: String, cells: [UITableViewCell], note: String?, tap: (() -> Void)?)] = []
 
     init() { super.init(style: .insetGrouped) }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        NotificationCenter.default.addObserver(self, selector: #selector(mouseChanged), name: .mouseChanged, object: nil)
+    }
+
+    @objc private func mouseChanged() { if viewIfLoaded?.window != nil { rebuild() } }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -18,17 +25,13 @@ final class PhoneSettings: UITableViewController {
         let schemes: [(ColorScheme, String)] = [(.system, "Theo iPhone"), (.light, "Sáng"), (.dark, "Tối")]
         let scheme = picker("Chế độ màu", schemes, preferences.colorScheme) { value in Session.desktop.updatePreferences { $0.colorScheme = value } }
         let scale = picker("Cỡ giao diện", SettingsView.scales, preferences.scale) { value in Session.desktop.updatePreferences { $0.scale = value } }
-        let clear = cell("Xóa dữ liệu web…", nil)
-        clear.selectionStyle = .default
-        clear.accessibilityTraits = .button
-        var content = clear.contentConfiguration as? UIListContentConfiguration
-        content?.textProperties.color = .systemRed
-        clear.contentConfiguration = content
         let version = UILabel()
         version.text = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         version.textColor = .secondaryLabel
         version.sizeToFit()
         sections = [
+            ("Chuột Bluetooth", [cell(Session.phone?.mouse.status ?? "Chưa thấy chuột", nil), button("Cách nối chuột", .tintColor)],
+             "iPhone chỉ nhận chuột khi bật AssistiveTouch. Ghép chuột trong mục Bluetooth thôi thì chưa đủ.", { MouseInput.showGuide() }),
             ("Desktop trên màn hình rời", [
                 cell("Chế độ màu", scheme), cell("Cỡ giao diện", scale), wallpapers(),
                 cell("Tốc độ con trỏ", slider("Tốc độ con trỏ", 0.4...2.5, preferences.cursorSensitivity) { value in
@@ -41,9 +44,10 @@ final class PhoneSettings: UITableViewController {
                     Session.desktop.updatePreferences { $0.dockMagnify = on }
                 }),
                 cell("Tự ẩn Dock", toggle("Tự ẩn Dock", preferences.dockAutoHide) { on in Session.desktop.updatePreferences { $0.dockAutoHide = on } }),
-            ], SettingsView.scaleNote),
-            ("Trang web", [clear], "Xóa xong thì mọi trang, gồm cả Google, đều phải đăng nhập lại. Ghi chú và file không bị ảnh hưởng."),
-            ("App", [cell("Bản app", version)], "App không gửi dữ liệu dùng máy đi đâu."),
+            ], SettingsView.scaleNote, nil),
+            ("Trang web", [button("Xóa dữ liệu web…", .systemRed)],
+             "Xóa xong thì mọi trang, gồm cả Google, đều phải đăng nhập lại. Ghi chú và file không bị ảnh hưởng.", { SettingsView.askClear() }),
+            ("App", [cell("Bản app", version)], "App không gửi dữ liệu dùng máy đi đâu.", nil),
         ]
         tableView.reloadData()
     }
@@ -55,6 +59,16 @@ final class PhoneSettings: UITableViewController {
         cell.contentConfiguration = content
         cell.accessoryView = control
         cell.selectionStyle = .none
+        return cell
+    }
+
+    private func button(_ name: String, _ color: UIColor) -> UITableViewCell {
+        let cell = cell(name, nil)
+        cell.selectionStyle = .default
+        cell.accessibilityTraits = .button
+        var content = cell.contentConfiguration as? UIListContentConfiguration
+        content?.textProperties.color = color
+        cell.contentConfiguration = content
         return cell
     }
 
@@ -127,6 +141,6 @@ final class PhoneSettings: UITableViewController {
     override func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? { sections[section].note }
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        if indexPath.section == 1 { SettingsView.askClear() }
+        if sections[indexPath.section].cells[indexPath.row].selectionStyle != .none { sections[indexPath.section].tap?() }
     }
 }
