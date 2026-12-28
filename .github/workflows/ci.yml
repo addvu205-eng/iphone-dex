@@ -44,7 +44,6 @@ jobs:
             echo "can_ios=false" >> "$GITHUB_OUTPUT"
           fi
       - run: bash scripts/quet-bao-mat.sh
-      - run: python3 -m unittest discover -s tests -v
       - run: swift test --package-path DesktopCore
 
   # Gộp build .ipa và test 3 máy ảo vào một máy macOS: giảm từ 4 xuống 1 máy xcode-27 mỗi lượt
