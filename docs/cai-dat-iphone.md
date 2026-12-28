@@ -59,11 +59,29 @@ Chuột rời: nối xong mà con trỏ không chạy thì bật **Cài đặt �
 
 File tải về và ghi chú nằm trong app Tệp của iPhone, mục **Trên iPhone → iPhone DeX**.
 
-## Cài lại mỗi 7 ngày
+## Cập nhật bản mới
 
-Apple ID miễn phí chỉ cho app chạy 7 ngày. Hết hạn thì làm lại phần "Cài app" với **cùng Apple ID**. **Đừng xóa app cũ**, xóa là mất đăng nhập và ghi chú.
+Khi có file `IphoneDex.ipa` bản mới, bạn **cài đè** lên bản cũ:
 
-Muốn máy tự gia hạn: cắm iPhone, trong iTunes bật "Sync with this iPhone over Wi-Fi". Khi máy tính đang bật, cùng Wi-Fi và iPhone sáng màn hình, Sideloadly sẽ tự ký lại.
+1. **Đừng xóa app cũ** trên iPhone. Xóa app là mất ghi chú, phiên đăng nhập và cài đặt.
+2. Tải file `IphoneDex.ipa` bản mới về máy tính Windows.
+3. Cắm iPhone vào máy tính, mở Sideloadly, làm lại đúng mục **Cài app** với **đúng Apple ID cũ** và giữ nguyên các tùy chọn mặc định (không đổi Bundle ID).
+4. Chờ tới chữ **Done** rồi mở lại **iPhone DeX**. Không cần bật lại Chế độ nhà phát triển hay Tin cậy nếu vẫn dùng đúng Apple ID đó.
+
+Theo [Sideloadly FAQ](https://sideloadly.io/faq), cài đè bằng cùng Apple ID và cùng Bundle ID sẽ giữ nguyên dữ liệu của app. *Chưa thử trực tiếp bước cài đè này trên iPhone 15 chạy iOS 27 — nên chép sao lưu ghi chú quan trọng từ app Tệp trước lần cập nhật đầu tiên.*
+
+## Hết 7 ngày
+
+Apple ID miễn phí chỉ cho app tự cài chạy **7 ngày**. Hết hạn, bấm vào app sẽ không mở được hoặc tự đóng ngay.
+
+- **Gia hạn thủ công:** **đừng xóa app cũ**, cắm iPhone vào máy tính, mở Sideloadly và cài đè lại `IphoneDex.ipa` bằng **đúng Apple ID cũ** (giống mục **Cập nhật bản mới**).
+- **Tự gia hạn (Automatic Refresh của Sideloadly):** theo [sideloadly.io](https://sideloadly.io/) và [Sideloadly FAQ](https://sideloadly.io/faq), Sideloadly có phần mềm chạy nền (Sideloadly Daemon, biểu tượng ở khay hệ thống Windows) tự ký lại app vài ngày một lần trước khi hết hạn:
+  1. Lúc cài app trong Sideloadly, giữ bật tùy chọn tự gia hạn (**Automatic Refresh**, mặc định đã bật).
+  2. Nếu muốn tự gia hạn qua Wi-Fi mà không cần cắm dây: cắm iPhone một lần, mở **iTunes → chọn iPhone → Tóm tắt (Summary) → đánh dấu "Sync with this iPhone over Wi-Fi" → Apply**.
+  3. Để tự gia hạn chạy được: **máy tính Windows phải đang bật** (Sideloadly Daemon đang chạy nền), và iPhone **cùng mạng Wi-Fi** hoặc **đang cắm dây** vào máy tính.
+  4. Khi bạn cài đè bản `IphoneDex.ipa` mới bằng cùng Apple ID và vẫn bật tự gia hạn, Sideloadly tự cập nhật lịch gia hạn sang bản mới.
+
+*Chưa kiểm chứng tự gia hạn thực tế trên iPhone 15 với iOS 27. Nếu gần hết 7 ngày mà app chưa tự gia hạn (ví dụ máy tính tắt lâu hoặc Wi-Fi không thấy iPhone), cứ cắm dây và cài đè thủ công bằng cùng Apple ID.*
 
 ## Khi gặp lỗi
 
