@@ -97,6 +97,35 @@ extension AppTests {
         #expect(ban.desktop.state.cursor == old)
     }
 
+    @Test func chuDangGhepDuocChotTruocKhiRoiO() throws {
+        let keyboard = KeyboardInput()
+        let field = try #require(find(UITextView.self, in: keyboard))
+        let marked = "việt", end = NSRange(location: marked.utf16.count, length: 0)
+        var edits: [TextEdit] = [], keys: [KeyPress] = []
+        let web = WebTextTarget(kind: .text, host: "mau.test")
+        keyboard.setTarget(.web(web, onEdit: { edit, _ in edits.append(edit) }, onKey: { keys.append($0) }))
+        field.setMarkedText(marked, selectedRange: end)
+        keyboard.press(KeyPress(key: .tab))
+        #expect(edits.map(\.insert) == [marked] && keys == [KeyPress(key: .tab)])
+
+        // Nhấp chỗ khác: ô của app phải biết chữ đã đổi thì mới lưu
+        let view = DesktopTextView()
+        var changes = 0
+        keyboard.setTarget(.native(view, onChange: { changes += 1 }, onKey: { _ in false }))
+        field.setMarkedText(marked, selectedRange: end)
+        keyboard.commit()
+        #expect(field.markedTextRange == nil && view.text == marked && changes > 0)
+    }
+
+    @Test func nutReturnOOMatKhauGuiEnter() throws {
+        let keyboard = KeyboardInput()
+        var keys: [KeyPress] = []
+        keyboard.setTarget(.web(WebTextTarget(kind: .password, host: "mau.test"), onEdit: { _, _ in }, onKey: { keys.append($0) }))
+        let secure = try #require(find(UITextField.self, in: keyboard))
+        #expect(secure.delegate?.textFieldShouldReturn?(secure) == false)
+        #expect(keys == [KeyPress(key: .enter)])
+    }
+
     @Test func caiDatTrenIphoneChiCachNoiChuot() throws {
         let page = PhoneSettings()
         page.loadViewIfNeeded()

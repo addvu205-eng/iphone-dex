@@ -38,7 +38,10 @@ final class PhoneViewController: UIViewController {
         home.didMove(toParent: self)
         buildPad()
         view.addSubview(keyboard)
-        let send: (PointerInput) -> Void = { Session.desktop.send($0) }
+        let send: (PointerInput) -> Void = {
+            if case .down = $0 { Session.desktop.keyboard.commit() }
+            Session.desktop.send($0)
+        }
         touchpad.onInput = send
         padArea.onInput = { [mouse] in mouse.receive($0, isDirect: false) }
         mouse.onInput = { [weak self] input in
