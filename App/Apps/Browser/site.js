@@ -6,11 +6,23 @@
   // Trang không khai `viewport` thì WebKit trên iPhone xếp rộng 980 rồi phóng to cho vừa, cửa sổ rộng mấy cũng vậy.
   // Khai sẵn theo bề rộng cửa sổ, như trên máy tính. WebKit nhận ngay lúc gắn vào nên gỡ luôn; thẻ của trang đến sau thì theo thẻ đó
   if (window === top && document.documentElement) {
-    const meta = document.createElement('meta')
-    meta.name = 'viewport'
-    meta.content = 'width=device-width'
-    document.documentElement.append(meta)
-    meta.remove()
+    const declare = () => {
+      const meta = document.createElement('meta')
+      meta.name = 'viewport'
+      meta.content = 'width=device-width'
+      document.documentElement.append(meta)
+      meta.remove()
+    }
+    declare()
+    // Thẻ khai số cứng (Wikipedia: `width=1120`) cũng bị phóng to như vậy, mà trên máy tính thì vô hiệu: khai đè lên
+    const seen = new MutationObserver(() => {
+      const meta = document.querySelector('meta[name=viewport i]')
+      if (!meta) return
+      seen.disconnect()
+      if (/\bwidth\s*=\s*\d/i.test(meta.content)) declare()
+    })
+    seen.observe(document, { childList: true, subtree: true })
+    document.addEventListener('DOMContentLoaded', () => seen.disconnect())
   }
   const define = (target, name, get) => {
     try { Object.defineProperty(target, name, { configurable: true, get }) } catch {}
@@ -51,7 +63,7 @@
     waiting = resolve
     target.dispatchEvent(new Event(type, { bubbles: true, composed: true }))
   })
-  // YouTube xin cho cả trang: chỉ phủ trình phát
+  // YouTube xin cho cả trang: trên iPhone thì lấy video trong trình phát
   const player = el => el === document.documentElement || el === document.body
     ? document.querySelector('#movie_player, .html5-video-player, .video-js, .plyr, .jwplayer') ?? el : el
   // Có chạm thật tức là trang đang mở trên iPhone: dùng trình phát của iOS, xoay ngang được
@@ -61,7 +73,7 @@
   const enter = function () {
     if (current) return exit()
     const el = player(this), video = el.localName === 'video' ? el : el.querySelector('video')
-    if (!native || !video || performance.now() - touched > 1000) return ask(el, 'dex-fs-on')
+    if (!native || !video || performance.now() - touched > 1000) return ask(this, 'dex-fs-on')
     native.call(video)
     return Promise.resolve()
   }

@@ -172,6 +172,25 @@ extension AppTests {
         try await waitUntil { (try await trang.js("scrollY") as? Double ?? 0) > 100 }
     }
 
+    /// Google Maps chỉ nghe `mousewheel`. WebKit tự đổi tên cho sự kiện thật, còn sự kiện app tạo thì không.
+    @Test func lanChuotToiTrangChiNgheTenCu() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        _ = try await trang.js("""
+            addEventListener('mousewheel', e => { ghi.push('lăn:' + Math.sign(e.deltaY)); e.preventDefault() }, { passive: false }); 0
+            """)
+        trang.ban.di(trang.cho(500, 300))
+        trang.ban.desktop.send(.scroll(delta: CGPoint(x: 0, y: 200)))
+        var seen: [String] = []
+        try await waitUntil {
+            seen += try await trang.ghi()
+            return seen.contains("lăn:1")
+        }
+        // Trang đã nhận thì app không cuộn thêm
+        try await Task.sleep(for: .milliseconds(400))
+        #expect(try await trang.js("scrollY") as? Double == 0)
+    }
+
     @Test func quaSauTrangThiBao() async throws {
         let ban = try Ban()
         defer { ban.dong() }
@@ -219,6 +238,17 @@ extension AppTests {
         try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
     }
 
+    /// Wikipedia bản máy tính khai cứng `width=1120`: máy tính bỏ qua số đó, app cũng vậy, không thì cả trang bị phóng to.
+    @Test func trangKhaiCungBeRongKhongBiPhongTo() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        trang.web.isAppLoad = true
+        trang.web.webView.loadHTMLString(
+            "<!doctype html><title>Cứng</title><meta name=viewport content='width=500'><p>Chữ", baseURL: URL(string: "https://mau.test/"))
+        try await waitUntil { try await trang.js("document.title === 'Cứng' && document.readyState === 'complete'") as? Bool == true }
+        try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
+    }
+
     /// Trang mở ngay trên iPhone: hết bề ngang, xuống sát đáy, và vẫn vậy sau khi video thoát toàn màn hình.
     @Test func trangTrenIphoneHetManHinh() async throws {
         try await waitUntil { Session.phone?.view.window != nil }
@@ -249,6 +279,25 @@ extension AppTests {
         #expect(phone.supportedInterfaceOrientations == .portrait)
         let allowed = Bundle.main.object(forInfoDictionaryKey: "UISupportedInterfaceOrientations") as? [String]
         #expect(allowed?.contains("UIInterfaceOrientationLandscapeRight") == true && allowed?.contains("UIInterfaceOrientationLandscapeLeft") == true)
+    }
+
+    /// YouTube xin cho cả `<html>`, tự xếp trình phát, và chỉ chịu thoát khi `fullscreenElement` đúng là `<html>`.
+    @Test func toanManHinhChoCaTrang() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        _ = try await trang.js("""
+            const goc = document.documentElement
+            document.getElementById('cuon').className = 'html5-video-player'
+            document.getElementById('nut').onclick = () => document.fullscreenElement === goc ? document.exitFullscreen() : goc.requestFullscreen()
+            0
+            """)
+        try await trang.nhap(70, 30)
+        try await waitUntil { trang.web.isFullscreen }
+        try await waitUntil { try await trang.js("document.fullscreenElement === document.documentElement") as? Bool == true }
+        #expect(try await trang.js("document.documentElement.style.cssText + document.getElementById('cuon').style.cssText") as? String == "")
+        try await trang.nhap(70, 30)
+        try await waitUntil { !trang.web.isFullscreen }
+        try await waitUntil { try await trang.js("document.fullscreenElement === null") as? Bool == true }
     }
 
     @Test func toanManHinhDoTrangXin() async throws {
