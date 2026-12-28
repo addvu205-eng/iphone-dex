@@ -97,11 +97,14 @@ import WebKit
     func chup(_ name: String, _ other: UIWindow? = nil) throws {
         let window = other ?? self.window
         guard let folder = ProcessInfo.processInfo.environment["ANH_CHUP"] else { return }
+        if other == nil, ProcessInfo.processInfo.environment["ANH_CHI_IPHONE"] == "1" { return }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        let image = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { _ in
+        format.opaque = true
+        format.preferredRange = .standard
+        let data = UIGraphicsImageRenderer(size: window.bounds.size, format: format).jpegData(withCompressionQuality: 0.78) { _ in
             window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
         }
-        try #require(image.pngData()).write(to: URL(filePath: folder).appending(path: name + ".png"))
+        try data.write(to: URL(filePath: folder).appending(path: name + ".jpg"))
     }
 }
