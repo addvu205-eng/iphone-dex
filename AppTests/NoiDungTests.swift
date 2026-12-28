@@ -37,8 +37,9 @@ extension AppTests {
                 ban.window.layoutIfNeeded()
                 let controls = findAll(DexControl.self, in: scroll) { !$0.isHidden }
                 #expect(!scroll.subviews.isEmpty, "\(tab) \(size)")
-                for subview in scroll.subviews where !subview.isHidden && subview.bounds.width > 10.u {
-                    #expect(subview.frame.minX >= -0.5 && subview.frame.maxX <= scroll.bounds.width + 0.5, "\(tab) tràn \(size)")
+                // Bỏ qua lớp riêng của iOS trong vùng cuộn (thanh cuộn, hiệu ứng mép): iPhone SE có mà máy khác thì không
+                for subview in scroll.subviews where !subview.isHidden && subview.bounds.width > 10.u && !NSStringFromClass(type(of: subview)).hasPrefix("_UI") {
+                    #expect(subview.frame.minX >= -0.5 && subview.frame.maxX <= scroll.bounds.width + 0.5, "\(tab) tràn \(size): \(type(of: subview)) \(subview.frame)")
                     #expect(subview.bounds.width <= 640.u + 1, "\(tab) rộng quá 640 ở \(size)")
                 }
                 for control in controls {
