@@ -194,6 +194,7 @@ extension AppTests {
         #expect(!folder.isSelected)
         ban.nhap(folder, lan: 2)
         #expect(ban.desktop.state.windows.map(\.contentRef) == ["Tải về"])
+        #expect(find(FilesView.self, in: ban.desktop.view)?.folder.lastPathComponent == "Tải về")
     }
 
     @Test func bieuTuongDuHinh() {

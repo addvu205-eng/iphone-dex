@@ -26,7 +26,7 @@ enum Documents {
     /// Đường dẫn lưu trong bố cục là dữ liệu cũ: chỉ nhận file còn nằm trong `Documents`.
     static func resolve(_ path: String?) -> URL? {
         guard let path, !path.isEmpty else { return nil }
-        let url = root.appending(path: path).standardizedFileURL
+        let url = root.appending(path: path, directoryHint: .checkFileSystem).standardizedFileURL
         return relative(url) != nil && FileManager.default.fileExists(atPath: url.path) ? url : nil
     }
 }
