@@ -44,7 +44,11 @@ final class PhoneViewController: UIViewController {
         mouse.onInput = { [weak self] input in
             guard let self else { return }
             // Đang chạm trên iPhone thì chuột là của iPhone, không được bấm lên desktop không ai nhìn
-            if canType { send(input) } else if Session.isConnected, case .up = input { send(.cancel) }
+            if canType { return send(input) }
+            switch input {
+            case .up, .cancel: if Session.isConnected { send(.cancel) }
+            default: break
+            }
         }
         mouse.onChange = { [weak self] in
             Session.desktop.settingsChanged()

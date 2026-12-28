@@ -19,9 +19,45 @@ extension AppTests {
         #expect(seen == [sang, .down(.left), .up(.left)])
         // Chuột tắt khi đang giữ nút thì phải thả ra, và hướng dẫn hiện lại
         guard GCMouse.mice().isEmpty else { return }
-        mouse.receive(.down(.right), isDirect: true)
-        mouse.attach()
-        #expect(seen.last == .cancel && !mouse.isWorking && mouse.status == "Chưa thấy chuột")
+        for isDirect in [true, false] {
+            mouse.receive(.down(.right), isDirect: isDirect)
+            mouse.attach()
+            #expect(seen.last == .cancel && !mouse.isWorking && mouse.status == "Chưa thấy chuột")
+        }
+    }
+
+    @Test func banhXeDangTroiKhongNuotCuNhap() throws {
+        let gestures = try #require(MousePad().gestureRecognizers)
+        let clicks = try #require(gestures.first { String(describing: type(of: $0)) == "MouseClicks" })
+        let wheel = try #require(gestures.first { $0 is UIPanGestureRecognizer })
+        #expect(!clicks.canBePrevented(by: wheel))
+    }
+
+    @Test func chuotTatKhiHopHoiDangMoThiThaCuaSo() async throws {
+        try await waitUntil { Session.phone?.view.window != nil }
+        guard GCMouse.mice().isEmpty else { return }
+        let ban = try Ban()
+        let phone = try #require(Session.phone), connected = Session.isConnected
+        defer {
+            Session.isConnected = connected
+            ban.dong()
+        }
+        Session.isConnected = true
+        phone.closePage()
+        try await waitUntil { phone.canType }
+        ban.desktop.open(.files)
+        let frame = try #require(ban.desktop.state.windows.last).frame
+        ban.di(CGPoint(x: frame.maxX - 60, y: frame.minY + 12))
+        phone.mouse.receive(.down(.left), isDirect: false)
+        #expect(ban.desktop.state.isDragging)
+
+        PhonePrompts.alert("Hỏi", "Trang web hỏi khi đang kéo cửa sổ")
+        #expect(!phone.canType)
+        phone.mouse.attach()
+        #expect(!ban.desktop.state.isDragging)
+        try await waitUntil { phone.presentedViewController?.isBeingPresented == false }
+        phone.dismiss(animated: false)
+        try await waitUntil { phone.canType }
     }
 
     @Test func chuotChiDieuKhienDesktopKhiDangNoiManHinh() async throws {

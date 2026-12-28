@@ -8,6 +8,8 @@ public struct MouseMerge: Sendable {
 
     public init() {}
 
+    public var isHolding: Bool { !held.isEmpty }
+
     /// `false`: đường kia đã gửi rồi, bỏ qua.
     public mutating func accept(_ input: PointerInput, isDirect: Bool) -> Bool {
         let kind: Kind

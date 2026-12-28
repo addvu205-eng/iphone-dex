@@ -33,8 +33,8 @@ import UIKit
         let inputs = mice.compactMap(\.mouseInput)
         name = mice.first.map { $0.vendorName ?? "chuột" }
         if mice.isEmpty {
-            // Chuột tắt khi đang giữ nút
-            if merge.accept(.cancel, isDirect: true) { onInput?(.cancel) }
+            // Chuột tắt khi đang giữ nút, dù nút đó tới bằng đường nào
+            if merge.isHolding { onInput?(.cancel) }
             (merge, isWorking) = (MouseMerge(), false)
         }
         onChange?()

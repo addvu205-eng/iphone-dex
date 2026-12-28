@@ -40,6 +40,17 @@ private let move = PointerInput.move(delta: CGPoint(x: 1, y: 0), dt: 0.01), scro
     #expect(merge.accept(.up(.left), isDirect: true) == false)
 }
 
+@Test func bietDangGiuNutDuToiBangDuongNao() {
+    for isDirect in [true, false] {
+        var merge = MouseMerge()
+        #expect(!merge.isHolding)
+        #expect(merge.accept(.down(.left), isDirect: isDirect) == true)
+        #expect(merge.isHolding)
+        #expect(merge.accept(.up(.left), isDirect: isDirect) == true)
+        #expect(!merge.isHolding)
+    }
+}
+
 @Test func huyChiBoNutCuaDuongDo() {
     var merge = MouseMerge()
     #expect(merge.accept(.cancel, isDirect: false) == false)
