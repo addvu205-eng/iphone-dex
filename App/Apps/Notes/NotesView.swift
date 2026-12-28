@@ -193,7 +193,10 @@ final class NotesView: UIView, WindowContent {
         let page = CGRect(x: width, y: barHeight, width: bounds.width - width, height: max(0, bounds.height - barHeight))
         message.frame = page
         editor.font = .systemFont(ofSize: 16.u)
-        editor.frame = page.inset(by: UIEdgeInsets(top: 16.u, left: 28.u, bottom: 8.u, right: 28.u))
+        editor.frame = page.inset(by: UIEdgeInsets(top: 16.u, left: 0, bottom: 8.u, right: 0))
+        // Màn rộng thì dòng chữ dài tối đa 760 và nằm giữa; lề nằm trong ô nên nhấp và cuộn ở lề vẫn được
+        let margin = max(28.u, (page.width - 760.u) / 2), inset = UIEdgeInsets(top: 0, left: margin, bottom: 0, right: margin)
+        if editor.textContainerInset != inset { editor.textContainerInset = inset }
     }
 
     private final class Row: DexControl {
