@@ -186,7 +186,6 @@ final class FilesView: UIView, WindowContent {
     private final class Item: DexControl {
         let url: URL
         private let icon = UIImageView(), label = UILabel()
-        private var isPicture = false
 
         init(_ url: URL) {
             self.url = url

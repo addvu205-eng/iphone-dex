@@ -46,7 +46,6 @@ final class ViewerView: UIView, WindowContent {
 
     var title: String { file?.lastPathComponent ?? "Xem file" }
     var contentRef: String? { file.flatMap(Documents.relative) }
-    var isShowing: Bool { message.isHidden }
 
     private func show(_ url: URL?) {
         file = url
