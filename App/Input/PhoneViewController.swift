@@ -19,7 +19,7 @@ final class PhoneViewController: UIViewController {
         guard let keyboard = self?.keyboard else { return }
         keyboard.showsKeyboard.toggle()
     }
-    private lazy var pageButton = make("iphone", "Mở trên iPhone", text: "Mở trên iPhone") { Session.desktop.openOnPhone() }
+    private lazy var pageButton = make(nil, "Mở trên iPhone", text: "Mở trên iPhone") { Session.desktop.openOnPhone() }
     private var keyboard: KeyboardInput { Session.desktop.keyboard }
 
     override var prefersStatusBarHidden: Bool { Session.isConnected && page == nil }
@@ -96,13 +96,12 @@ final class PhoneViewController: UIViewController {
 
     // MARK: Touchpad
 
-    /// Lề hẹp để đủ năm nút trên màn rộng 393 của iPhone 15.
+    /// Lề hẹp, nút dài nhất không có hình: đủ năm nút trên màn rộng 375 của iPhone SE và mini.
     private static let keyInsets = NSDirectionalEdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8)
-    private func make(_ symbol: String, _ name: String, text: String? = nil, _ action: @escaping () -> Void) -> UIButton {
+    private func make(_ symbol: String?, _ name: String, text: String? = nil, _ action: @escaping () -> Void) -> UIButton {
         var configuration = UIButton.Configuration.gray()
-        configuration.image = UIImage(systemName: symbol)
+        configuration.image = symbol.flatMap { UIImage(systemName: $0) }
         configuration.title = text
-        configuration.imagePadding = 6
         configuration.contentInsets = Self.keyInsets
         configuration.titleLineBreakMode = .byTruncatingTail
         configuration.cornerStyle = .large
