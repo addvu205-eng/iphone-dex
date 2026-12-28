@@ -238,6 +238,17 @@ extension AppTests {
         try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
     }
 
+    /// Wikipedia bản máy tính khai cứng `width=1120`: máy tính bỏ qua số đó, app cũng vậy, không thì cả trang bị phóng to.
+    @Test func trangKhaiCungBeRongKhongBiPhongTo() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        trang.web.isAppLoad = true
+        trang.web.webView.loadHTMLString(
+            "<!doctype html><title>Cứng</title><meta name=viewport content='width=500'><p>Chữ", baseURL: URL(string: "https://mau.test/"))
+        try await waitUntil { try await trang.js("document.title === 'Cứng' && document.readyState === 'complete'") as? Bool == true }
+        try await waitUntil { abs(try await trang.doTiLe() / trang.tiLe - 1) < 0.02 }
+    }
+
     /// Trang mở ngay trên iPhone: hết bề ngang, xuống sát đáy, và vẫn vậy sau khi video thoát toàn màn hình.
     @Test func trangTrenIphoneHetManHinh() async throws {
         try await waitUntil { Session.phone?.view.window != nil }
