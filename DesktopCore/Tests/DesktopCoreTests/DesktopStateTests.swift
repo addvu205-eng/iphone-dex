@@ -14,7 +14,8 @@ private func desktop(_ kinds: WindowKind...) -> DesktopState {
 
 /// Đưa con trỏ tới đúng điểm, đi chậm để hệ số luôn là 0,85.
 private func point(_ state: inout DesktopState, to target: CGPoint) {
-    let delta = CGPoint(x: (target.x - state.cursor.x) / 0.85, y: (target.y - state.cursor.y) / 0.85)
+    let gain = 0.85 * state.unit
+    let delta = CGPoint(x: (target.x - state.cursor.x) / gain, y: (target.y - state.cursor.y) / gain)
     state.moveCursor(by: delta, dt: 1e6)
 }
 
@@ -70,7 +71,7 @@ private func near(_ a: CGRect, _ b: CGRect) -> Bool {
     state.minimize(id)
     #expect(state.windows[0].preMinimizeState == .maximized)
     state.focus(id)
-    #expect(state.windows[0].frame == state.workArea)
+    #expect(state.windows[0].frame == state.maximizedArea)
     state.toggle(id, .maximized)
     #expect(state.windows[0].presentation == .normal)
     #expect(state.windows[0].frame == original)
@@ -147,8 +148,8 @@ private func near(_ a: CGRect, _ b: CGRect) -> Bool {
     #expect(state == before)
 
     state.setScreen(CGSize(width: 720, height: 300), topInset: 29, bottomInset: 85)
-    #expect(state.windows[2].frame == state.workArea)
-    for window in state.windows { #expect(state.shows(window.frame)) }
+    #expect(state.windows[2].frame == state.maximizedArea)
+    for window in state.windows.prefix(2) { #expect(state.shows(window.frame)) }
     #expect((0...720).contains(state.cursor.x))
 }
 
@@ -162,6 +163,35 @@ func vuaMoiManHinh(_ screen: (Int, Int), _ scale: Double) {
     #expect(13 * state.unit > 8)
     let id = state.open(.web, title: "", size: CGSize(width: 1040, height: 680))
     #expect(state.shows(state.window(id)!.frame))
+}
+
+/// Phóng to là phủ từ dưới thanh menu tới tận đáy, đổi màn hình, đổi cỡ giao diện hay mở lại app vẫn vậy.
+@Test(arguments: [(1366, 768), (1920, 1200), (2560, 1440), (2560, 1080), (3440, 1440), (1280, 1024)], [0.7, 1, 1.2])
+func phongToPhuTanDay(_ screen: (Int, Int), _ scale: Double) throws {
+    var state = desktop(.web)
+    let id = state.windows[0].id, ratio = state.windows[0].frame.width / state.unit
+    state.toggle(id, .maximized)
+    #expect(state.windows[0].frame == CGRect(x: 0, y: 29, width: 1440, height: 871))
+    let size = CGSize(width: screen.0, height: screen.1)
+    func covers(_ state: DesktopState) -> Bool {
+        let frame = state.windows[0].frame
+        return state.windows[0].presentation == .maximized
+            && near(frame, CGRect(x: 0, y: 29 * state.unit, width: size.width, height: size.height - 29 * state.unit))
+    }
+    state.setScreen(size, scale: scale, topInset: 29, bottomInset: 80)
+    #expect(covers(state))
+    var preferences = DesktopPreferences()
+    preferences.scale = scale
+    var again = try DesktopLayout(decoding: DesktopLayout(state: state, preferences: preferences).encoded()).state
+    again.setScreen(size, scale: scale, topInset: 29, bottomInset: 80)
+    #expect(covers(again))
+    // Kéo thanh tiêu đề: về cỡ vừa, con trỏ vẫn nằm trên cửa sổ
+    point(&again, to: CGPoint(x: size.width * 0.7, y: 40 * again.unit))
+    again.beginDrag(id)
+    point(&again, to: CGPoint(x: size.width * 0.6, y: 200 * again.unit))
+    let frame = again.windows[0].frame
+    #expect(again.windows[0].presentation == .normal && frame.contains(again.cursor))
+    #expect(abs(frame.width / again.unit - ratio) < 0.01 && frame.width < size.width)
 }
 
 @Test func manSieuRongKhongPhongToVaCuaSoGiuCho() {

@@ -12,7 +12,7 @@ extension AppTests {
         let id = try #require(desktop.state.activeWindowID)
         var item: DesktopWindow { desktop.state.window(id)! }
         // App mở ra là phủ hết màn hình, nhấp đúp thanh tiêu đề thì thu lại
-        #expect(item.kind == .files && item.presentation == .maximized && item.frame == desktop.state.workArea)
+        #expect(item.kind == .files && item.presentation == .maximized && item.frame == desktop.state.maximizedArea)
         ban.nhap(CGPoint(x: item.frame.maxX - 60, y: item.frame.minY + 12), lan: 2)
         #expect(item.presentation == .normal && item.frame.width < desktop.state.workArea.width)
         let old = item.frame
@@ -32,22 +32,39 @@ extension AppTests {
         #expect(desktop.state.windows.isEmpty)
     }
 
-    /// Bấm YouTube trên Dock: cửa sổ và khung trang rộng hết màn hình, nút xanh thu lại rồi phóng to được.
+    /// Bấm YouTube trên Dock: cửa sổ phủ hết màn hình, Dock tự ẩn và hiện đè lên, nút xanh thu lại rồi phóng to được.
     @Test func bamYoutubeThiHetManHinh() throws {
         for size in [CGSize(width: 1920, height: 1080), CGSize(width: 2560, height: 1080)] {
             let ban = try Ban(size: size)
             defer { ban.dong() }
             ban.nhap(try ban.nut("YouTube"))
-            let area = ban.desktop.state.workArea, window = { ban.desktop.state.windows[0] }
+            let area = ban.desktop.state.maximizedArea, window = { ban.desktop.state.windows[0] }
             #expect(window().kind == .web && window().contentRef?.contains("youtube.com") == true)
-            #expect(window().frame == area && area.width == size.width)
+            #expect(window().frame == area && area.width == size.width && abs(area.maxY - size.height) < 0.01)
             ban.window.layoutIfNeeded()
             let web = try #require(find(BrowserView.self, in: ban.desktop.view)?.current.webView)
-            #expect(abs(web.bounds.width - size.width) < 1 && web.bounds.height > size.height * 0.75)
+            let shown = web.convert(web.bounds, to: ban.desktop.view)
+            #expect(abs(shown.width - size.width) < 1 && abs(shown.maxY - size.height) < 1)
+            // Dock ẩn khi rời đi, hiện lại khi chạm đáy, trang không đổi cỡ
+            let dock = try #require(find(DockView.self, in: ban.desktop.view)), middle = CGPoint(x: size.width / 2, y: size.height / 2)
+            ban.di(middle)
+            #expect(dock.isHidden)
+            ban.di(CGPoint(x: size.width / 2, y: size.height))
+            #expect(!dock.isHidden)
+            ban.window.layoutIfNeeded()
+            #expect(web.convert(web.bounds, to: ban.desktop.view) == shown)
+            ban.di(middle)
+            #expect(dock.isHidden && !ban.desktop.preferences.dockAutoHide)
             ban.nhap(try ban.nut("Phóng to"))
-            #expect(window().presentation == .normal && window().frame.width < area.width * 0.8)
+            #expect(window().presentation == .normal && window().frame.width < area.width * 0.8 && !dock.isHidden)
             ban.nhap(try ban.nut("Phóng to"))
-            #expect(window().frame == area)
+            #expect(window().frame == area && dock.isHidden)
+            // Kéo chỗ trống trên thanh tiêu đề: về cỡ vừa và đi theo con trỏ
+            ban.keo(CGPoint(x: area.maxX - 200.u, y: area.minY + 26.u), CGPoint(x: size.width * 0.6, y: size.height * 0.4))
+            #expect(window().presentation == .normal && window().frame.contains(ban.desktop.state.cursor))
+            ban.desktop.toggle(window().id, .maximized)
+            ban.desktop.minimize(window().id)
+            #expect(!dock.isHidden)
         }
     }
 
@@ -226,10 +243,76 @@ extension AppTests {
             #expect(ban.desktop.state.windows.isEmpty)
             ban.desktop.open(.files)
             ban.desktop.open(.settings)
-            for window in ban.desktop.state.windows { #expect(ban.desktop.state.workArea.insetBy(dx: -0.01, dy: -0.01).contains(window.frame)) }
+            for window in ban.desktop.state.windows { #expect(window.frame == ban.desktop.state.maximizedArea) }
+            // Màn rộng mấy thì cột nội dung Cài đặt cũng vừa tầm mắt, nằm giữa phần bên phải
+            ban.window.layoutIfNeeded()
+            let row = try #require(find(DexControl.self, in: ban.desktop.view) { $0.accessibilityLabel?.hasPrefix("Hình nền") == true }?.superview)
+            let side = try #require(row.superview)
+            #expect(row.bounds.width <= 640.u + 1 && abs(row.frame.midX - side.bounds.width / 2) < 1)
             try await Task.sleep(for: .seconds(1))
             try ban.chup(name)
         }
+    }
+
+    /// Từng app lúc vừa bấm trên Dock, rồi YouTube ở cỡ thường, có Dock, toàn màn hình và trên iPhone.
+    /// Ảnh để người xem: không có mạng thì ảnh trống chứ test không trượt.
+    @Test func chupAppVuaBamMo() async throws {
+        let ban = try Ban()
+        defer { ban.dong() }
+        let dock = try #require(find(DockView.self, in: ban.desktop.view))
+        func bam(_ name: String) throws {
+            ban.window.layoutIfNeeded()
+            ban.nhap(try #require(find(DexControl.self, in: dock) { $0.accessibilityLabel == name }))
+            #expect(ban.desktop.state.windows.last?.frame == ban.desktop.state.maximizedArea, "\(name)")
+            ban.di(CGPoint(x: 960, y: 700))
+        }
+        func cho(_ seconds: Int, _ done: () async -> Bool) async {
+            for _ in 0..<seconds * 2 {
+                if await done() { return }
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+        for (name, file) in [("File", "30-bam-file"), ("Ghi chú", "31-bam-ghi-chu"), ("Cài đặt", "32-bam-cai-dat"), ("Trình duyệt", "33-bam-trinh-duyet")] {
+            try bam(name)
+            try await Task.sleep(for: .seconds(1))
+            try ban.chup(file)
+            for item in ban.desktop.state.windows { ban.desktop.close(item.id) }
+        }
+        try bam("YouTube")
+        let tab = try #require(find(BrowserView.self, in: ban.desktop.view)?.current)
+        func hoi(_ code: String) async -> Any? { try? await tab.webView.evaluateJavaScript(code) }
+        try await Task.sleep(for: .seconds(1))
+        await cho(15) { await hoi("!!document.querySelector('ytd-app #contents, ytd-app ytd-rich-grid-renderer')") as? Bool == true }
+        try await Task.sleep(for: .seconds(2))
+        try ban.chup("34-youtube-vua-bam")
+        ban.di(CGPoint(x: 960, y: 1080))
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("35-youtube-dock-hien")
+        ban.di(CGPoint(x: 700, y: 500))
+        tab.load(URLRequest(url: URL(string: "https://www.youtube.com/watch?v=aqz-KE-bpKQ")!))
+        await cho(15) { await hoi("!!document.querySelector('#movie_player .ytp-fullscreen-button')") as? Bool == true }
+        try await Task.sleep(for: .seconds(4))
+        try ban.chup("36-youtube-video")
+        let nut = await hoi("""
+            (() => { const r = document.querySelector('#movie_player .ytp-fullscreen-button')?.getBoundingClientRect()
+            return r && r.width ? [(r.x + r.width / 2) / visualViewport.width, (r.y + r.height / 2) / visualViewport.height] : [] })()
+            """) as? [Double] ?? []
+        if nut.count == 2 {
+            let web = tab.webView
+            ban.nhap(web.convert(CGPoint(x: nut[0] * web.bounds.width, y: nut[1] * web.bounds.height), to: ban.desktop.view))
+            await cho(5) { tab.isFullscreen }
+            try await Task.sleep(for: .seconds(2))
+        }
+        try ban.chup("37-youtube-toan-man-hinh")
+        let phone = try #require(Session.phone), window = try #require(phone.view.window), connected = Session.isConnected
+        defer {
+            phone.closePage()
+            Session.isConnected = connected
+        }
+        Session.isConnected = false
+        phone.browse(URL(string: "https://www.youtube.com/")!)
+        try await Task.sleep(for: .seconds(8))
+        try ban.chup("38-iphone-youtube", window)
     }
 
     /// Chụp để người xem so với macOS; không so điểm ảnh.
@@ -249,6 +332,8 @@ extension AppTests {
         try await Task.sleep(for: .seconds(1))
         try ban.chup("1-trong")
         ban.desktop.open(.files)
+        // Chạm đáy để gọi Dock
+        ban.di(CGPoint(x: 900, y: 1080))
         ban.di(CGPoint(x: 900, y: 1020))
         try await Task.sleep(for: .seconds(1))
         try ban.chup("7-file")
@@ -271,6 +356,7 @@ extension AppTests {
         ban.nhap(CGPoint(x: 1700, y: 700))
         ban.desktop.updatePreferences { $0.colorScheme = .dark }
         ban.desktop.open(.web)
+        ban.di(CGPoint(x: 700, y: 1080))
         ban.di(CGPoint(x: 700, y: 1030))
         try await Task.sleep(for: .seconds(1))
         try ban.chup("5-toi-trinh-duyet")

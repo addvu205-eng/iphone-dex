@@ -220,6 +220,7 @@ final class DesktopViewController: UIViewController {
             let item = views[window.id] ?? make(window)
             windowLayer.bringSubviewToFront(item)
             item.isFramed = window.presentation == .normal
+            item.isMaximized = window.presentation == .maximized
             item.isFullscreen = fullscreen == window.id
             let frame = item.isFullscreen ? view.bounds : window.frame
             if animated, !isNew, item.frame != frame, !item.isHidden {
@@ -239,7 +240,7 @@ final class DesktopViewController: UIViewController {
             }
         }
         menuBar.isHidden = fullscreen != nil
-        dock.isHidden = fullscreen != nil || (preferences.dockAutoHide && !dockIsNear)
+        dock.isHidden = fullscreen != nil || (hidesDock && !dockIsNear)
         let active = state.activeWindowID
         if active != activeID {
             activeID = active
@@ -257,6 +258,8 @@ final class DesktopViewController: UIViewController {
         }
     }
 
+    /// Cửa sổ đang dùng phủ hết màn hình thì Dock cũng tự ẩn, không đụng tới tùy chọn của người dùng.
+    private var hidesDock: Bool { preferences.dockAutoHide || state.activeWindowID.flatMap(state.window)?.presentation == .maximized }
     private var dockIsNear: Bool { state.cursor.y > view.bounds.height - (dock.isHidden ? 3.u : (preferences.dockIconSize + 40).u) }
 
     // MARK: Cửa sổ
@@ -302,7 +305,7 @@ final class DesktopViewController: UIViewController {
             return nil
         }
         let id = state.open(kind, title: kind.name, contentRef: ref, size: kind.size)
-        // Bấm vào app là phủ hết màn hình; nút xanh hoặc nhấp đúp thanh tiêu đề thì thu lại
+        // Bấm vào app nào cũng phủ hết màn hình; nút xanh, nhấp đúp hoặc kéo thanh tiêu đề thì thu lại
         state.toggle(id, .maximized)
         sync()
         scheduleSave()
@@ -436,7 +439,7 @@ final class DesktopViewController: UIViewController {
     }
 
     private func moved() {
-        if preferences.dockAutoHide, dock.isHidden == dockIsNear, fullscreen == nil { dock.isHidden = !dockIsNear }
+        if hidesDock, dock.isHidden == dockIsNear, fullscreen == nil { dock.isHidden = !dockIsNear }
         let next = capture ?? receiver(at: state.cursor)
         if next != hovered {
             var leave = event(.cancel)
