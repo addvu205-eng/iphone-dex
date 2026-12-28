@@ -2,6 +2,7 @@
 
 | Bản | Commit | Lượt build | SHA-256 của `IphoneDex.ipa` | Tự động | Trên iPhone thật |
 |---|---|---|---|---|---|
+| 36 (28/12/2026): hàng nút touchpad vừa iPhone SE và mini | `8f373a0` | [52229214784](https://github.com/addvu205-eng/iphone-dex/actions/runs/52229214784) | `aa44d55ae0aa16c6a35f2477a0cef840a05fe99a32edcbaa530fc77df03e5b6a` | Đạt cả 5 job, 36/36 test app trên từng máy ảo iPhone 17, SE đời 3 và Duo | Chưa thử, theo [danh sách](../../../docs/kiem-tren-iphone.md) |
 | 31 (28/12/2026): app chạm trên iPhone, vừa màn 12 đến 34 inch, biểu tượng và Dock mới | `ff5f710` | [52163107101](https://github.com/addvu205-eng/iphone-dex/actions/runs/52163107101) | `cbc1a03ca383e546c88f5a96ebd6c54691bea1778241a846cf572de622ae95f2` | Đạt cả 3 job, 36/36 test app | Chưa thử, theo [danh sách](../../../docs/kiem-tren-iphone.md) |
 | 22 (27/12/2026) | `a6594e1` | [52124967863](https://github.com/addvu205-eng/iphone-dex/actions/runs/52124967863) | `eb15d63abcf2ee0696b65fe9fa5e4d5d7d848ece6c500f4b23ee54b869230a29` | Đạt cả 3 job, 29/29 test app | Chưa thử, theo [danh sách](../../../docs/kiem-tren-iphone.md) |
 
