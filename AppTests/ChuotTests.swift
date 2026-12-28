@@ -26,6 +26,15 @@ extension AppTests {
         }
     }
 
+    @Test func banhXeVanCuonKhiDiVaNhapDenThang() {
+        let mouse = MouseInput()
+        var seen: [PointerInput] = []
+        mouse.onInput = { seen.append($0) }
+        for input in [sang, .down(.left), .up(.left)] { mouse.receive(input, isDirect: true) }
+        mouse.receive(.scroll(delta: CGPoint(x: 0, y: 5)), isDirect: false)
+        #expect(seen.last == .scroll(delta: CGPoint(x: 0, y: 5)))
+    }
+
     @Test func banhXeDangTroiKhongNuotCuNhap() throws {
         let gestures = try #require(MousePad().gestureRecognizers)
         let clicks = try #require(gestures.first { String(describing: type(of: $0)) == "MouseClicks" })

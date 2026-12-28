@@ -20,8 +20,8 @@ private let move = PointerInput.move(delta: CGPoint(x: 1, y: 0), dt: 0.01), scro
     #expect(merge.accept(.up(.left), isDirect: false) == false)
     // Từng nút một: nút phải chưa đến thẳng thì vẫn nhận
     #expect(merge.accept(.down(.right), isDirect: false) == true)
-    #expect(merge.accept(scroll, isDirect: true) == true)
-    #expect(merge.accept(scroll, isDirect: false) == false)
+    // Bánh xe chỉ có một đường nên không bao giờ bị bỏ
+    #expect(merge.accept(scroll, isDirect: false) == true)
 }
 
 @Test func cuNhapDauTienQuaHaiDuongChiTinhMotLan() {
