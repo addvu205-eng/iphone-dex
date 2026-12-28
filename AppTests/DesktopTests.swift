@@ -281,6 +281,7 @@ extension AppTests {
                 try? await Task.sleep(for: .milliseconds(500))
             }
         }
+        for site in PinnedSite.all { _ = await SiteIcons.load(site) }
         for (name, file) in [("File", "30-bam-file"), ("Ghi chú", "31-bam-ghi-chu"), ("Cài đặt", "32-bam-cai-dat"), ("Trình duyệt", "33-bam-trinh-duyet")] {
             try bam(name)
             try await Task.sleep(for: .seconds(1))
@@ -292,6 +293,7 @@ extension AppTests {
         func hoi(_ code: String) async -> Any? { try? await tab.webView.evaluateJavaScript(code) }
         try await Task.sleep(for: .seconds(1))
         await cho(15) { await hoi("!!document.querySelector('ytd-app #contents, ytd-app ytd-rich-grid-renderer')") as? Bool == true }
+        await cho(30) { !tab.webView.isLoading }
         try await Task.sleep(for: .seconds(2))
         try ban.chup("34-youtube-vua-bam")
         ban.di(CGPoint(x: 960, y: 1080))
@@ -300,6 +302,7 @@ extension AppTests {
         ban.di(CGPoint(x: 700, y: 500))
         tab.load(URLRequest(url: URL(string: "https://www.youtube.com/watch?v=aqz-KE-bpKQ")!))
         await cho(15) { await hoi("!!document.querySelector('#movie_player .ytp-fullscreen-button')") as? Bool == true }
+        await cho(30) { !tab.webView.isLoading }
         try await Task.sleep(for: .seconds(4))
         try ban.chup("36-youtube-video")
         let nut = await hoi("""
@@ -313,6 +316,11 @@ extension AppTests {
             try await Task.sleep(for: .seconds(2))
         }
         try ban.chup("37-youtube-toan-man-hinh")
+        tab.exitFullscreen()
+        tab.load(URLRequest(url: URL(string: "https://www.google.com/")!))
+        await cho(30) { tab.host == "www.google.com" && !tab.webView.isLoading }
+        try await Task.sleep(for: .seconds(2))
+        try ban.chup("48-google")
         let phone = try #require(Session.phone), window = try #require(phone.view.window), connected = Session.isConnected
         defer {
             phone.closePage()
@@ -377,7 +385,9 @@ extension AppTests {
         ban.desktop.toggleSearch()
         for item in ban.desktop.state.windows { ban.desktop.close(item.id) }
         ban.desktop.open(.web, "https://vi.wikipedia.org/")
-        try await Task.sleep(for: .seconds(8))
+        let wiki = try #require(find(BrowserView.self, in: ban.desktop.view)?.current.webView)
+        for _ in 0..<60 where wiki.isLoading || wiki.estimatedProgress < 1 { try await Task.sleep(for: .milliseconds(500)) }
+        try await Task.sleep(for: .seconds(2))
         try ban.chup("9-trang-web")
         let phone = try #require(Session.phone?.view.window), connected = Session.isConnected
         defer { Session.isConnected = connected }
