@@ -11,7 +11,7 @@ import UIKit
         return URLSession(configuration: configuration)
     }()
 
-    private static func file(_ site: PinnedSite) -> URL { URL.cachesDirectory.appending(path: "logo-\(site.host).png") }
+    private static func file(_ site: PinnedSite) -> URL { URL.cachesDirectory.appending(path: "logo-\(site.icon.filter { $0.isLetter || $0.isNumber }.suffix(120)).png") }
 
     static func cached(_ site: PinnedSite) -> UIImage? {
         if let image = images[site.icon] { return image }
@@ -24,8 +24,9 @@ import UIKit
         if let image = cached(site) { return image }
         if let task = loads[site.icon] { return await task.value }
         let task = Task { () -> UIImage? in
-            guard let url = URL(string: site.icon), let (data, response) = try? await session.data(from: url),
-                (response as? HTTPURLResponse)?.statusCode == 200, data.count < 1_000_000, let image = UIImage(data: data)
+            // Trang tự ghim thì địa chỉ logo do trang khai: chỉ nhận https và hình vừa phải
+            guard let url = URL(string: site.icon), url.scheme == "https", let (data, response) = try? await session.data(from: url),
+                (response as? HTTPURLResponse)?.statusCode == 200, data.count < 1_000_000, let image = UIImage(data: data), max(image.size.width, image.size.height) <= 2048
             else {
                 // Mất mạng: một phút sau mới cho tải lại
                 Task {

@@ -82,6 +82,38 @@ import Testing
     #expect(again.activeWindowID == web && near(again.window(web)?.frame, small[0]))
 }
 
+/// Cửa sổ nhiều tab mở lại đủ tab; quá số trang cho phép thì bớt tab của cửa sổ dưới, không bỏ tab đang xem.
+@Test func nhoMoiTab() throws {
+    var state = DesktopState()
+    state.setScreen(CGSize(width: 1440, height: 900))
+    let refs = (1...4).map { "https://trang\($0).vn/" }, size = CGSize(width: 500, height: 400)
+    let low = state.open(.web, title: "dưới", size: size), high = state.open(.web, title: "trên", size: size)
+    for id in [low, high] { state.update(id, title: "x", contentRef: refs[3], tabs: refs) }
+    #expect(state.window(low)?.pages == 4)
+    let data = try DesktopLayout(state: state, preferences: .init()).encoded()
+    let windows = try DesktopLayout(decoding: data).windows
+    #expect(windows.map(\.tabs) == [[refs[0], refs[3]], refs])
+    #expect(windows.map(\.contentRef) == [refs[3], refs[3]])
+}
+
+@Test func coTrangTheoTenMien() throws {
+    var preferences = DesktopPreferences()
+    #expect(preferences.zoom(for: "a.vn") == 1 && preferences.zoom(for: nil) == 1)
+    preferences.zoom("a.vn", step: 1)
+    #expect(preferences.zoom(for: "a.vn") == 1.1 && preferences.zoom(for: "b.vn") == 1)
+    for _ in 0..<20 { preferences.zoom("a.vn", step: 1) }
+    #expect(preferences.zoom(for: "a.vn") == 2.5)
+    for _ in 0..<20 { preferences.zoom("a.vn", step: -1) }
+    #expect(preferences.zoom(for: "a.vn") == 0.5)
+    preferences.pins = [Pin(name: "Báo", url: "https://a.vn/")]
+    let layout = try DesktopLayout(decoding: DesktopLayout(state: DesktopState(), preferences: preferences).encoded())
+    #expect(layout.preferences == preferences)
+    preferences.zoom("a.vn", step: 0)
+    #expect(preferences.zooms == [:])
+    preferences.zooms = ["a.vn": 99]
+    #expect(try DesktopLayout(decoding: DesktopLayout(state: DesktopState(), preferences: preferences).encoded()).preferences.zoom(for: "a.vn") == 2.5)
+}
+
 @Test func fileHongThiNemLoi() throws {
     let good = String(decoding: try DesktopLayout(state: DesktopState(), preferences: .init()).encoded(), as: UTF8.self)
     #expect(throws: Never.self) { try DesktopLayout(decoding: Data(good.utf8)) }

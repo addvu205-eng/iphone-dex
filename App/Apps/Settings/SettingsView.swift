@@ -98,7 +98,7 @@ final class SettingsView: UIView, WindowContent {
             add("Tần số quét", trailing("\(desktop.view.window?.windowScene?.screen.maximumFramesPerSecond ?? 60) Hz"))
             add("Trang web đang mở", trailing("\(WebTab.liveCount) trên tối đa \(DesktopLayout.maxWebPages)"))
             add("Bản app", trailing(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""))
-            note("App không gửi dữ liệu dùng máy đi đâu. Địa chỉ các trang đang mở chỉ lưu trong iPhone để lần sau mở lại đúng chỗ.")
+            note("App không gửi dữ liệu dùng máy đi đâu. Trang đang mở, trang đã ghim và cỡ trang chỉ lưu trong iPhone để lần sau mở lại đúng chỗ.")
         }
         setNeedsLayout()
     }
@@ -111,6 +111,7 @@ final class SettingsView: UIView, WindowContent {
             guard yes else { return }
             Task {
                 await WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+                Session.desktop.updatePreferences { $0.zooms = nil }
                 Session.notify("Đã xóa dữ liệu web.")
             }
         }

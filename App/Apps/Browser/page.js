@@ -162,6 +162,7 @@
 
   function begin(el, p, e) {
     press = { target: el, button: e.button, clicks: e.clicks }
+    found = null
     if (!el || near(el, ':disabled')) return
     // Trang chặn `pointerdown` thì trình duyệt thôi phát `mousedown`, nhưng vẫn đổi focus
     const allowed = fire(el, 'pointerdown', p, e) ? fire(el, 'mousedown', p, e) : true
@@ -542,6 +543,8 @@
 
   // iOS chỉ vẽ hai thứ này khi web view giữ bàn phím, nên tự vẽ. Lớp này đóng kín và không nhận chuột.
   let overlay = null, layer = null, drawn = '', visible = true
+  // Chỗ vừa tìm thấy. Không để làm vùng chọn, vì iOS sẽ vẽ thêm hai chấm kéo của nó
+  let found = null
 
   /** Bản sao vô hình của ô nhập, để đo vị trí từng chữ. */
   function mirror(field, measure) {
@@ -597,6 +600,7 @@
   }
 
   function boxes() {
+    if (found) return { ranges: [...found.getClientRects()].map(b => [b.left, b.top, b.width, b.height]) }
     const el = active(), s = getSelection()
     if (textField(el)) {
       const [from, to] = el.selectionStart === null ? [el.value.length, el.value.length] : [el.selectionStart, el.selectionEnd]
@@ -633,7 +637,7 @@
 
   function draw() {
     const { caret, ranges } = visible ? boxes() : { ranges: [] }
-    const next = JSON.stringify([caret, ranges])
+    const next = JSON.stringify([caret, ranges, !!found])
     if (next === drawn && (overlay?.isConnected || !caret && !ranges.length)) return
     drawn = next
     if (!caret && !ranges.length && !overlay) return
@@ -643,7 +647,9 @@
       Object.assign(el.style, { position: 'fixed', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', background: color })
       return el
     }
-    const marks = ranges.map(r => mark(r, '#0070f547'))
+    const marks = ranges.map(r => mark(r, found ? '#ffb80040' : '#0070f547'))
+    // Nền nhạt cho dễ đọc, viền đậm cho dễ thấy, trang sáng hay tối đều được
+    if (found) for (const el of marks) Object.assign(el.style, { borderRadius: '3px', boxShadow: '0 0 0 2px #ffa800' })
     if (caret) marks.push(mark([caret[0], caret[1], 2, caret[3]], '#0070f5'))
     stage().replaceChildren(...marks)
     if (caret) marks.at(-1).animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: 1060, iterations: Infinity })
@@ -664,6 +670,39 @@
     if (!e.on) release()
     draw()
     return { doc, kind: kindOf(active()) }
+  }
+
+  // MARK: Tìm trong trang, logo
+
+  // shortcut: chỉ tìm trong khung chính, khi cần chữ trong khung nhúng thì đi từng khung như chuột
+  function find(e) {
+    const s = getSelection()
+    visible = true
+    active()?.blur()
+    // Chữ nằm trong ô nhập thì khoảng chọn rỗng, phải để nguyên vùng chọn mới tìm tiếp được
+    const resumes = found && !found.collapsed && found.startContainer.isConnected
+    if (resumes) { s.removeAllRanges(); s.addRange(found) }
+    // Gõ thêm chữ thì so lại từ chỗ đang đứng, không nhảy sang chỗ sau
+    if (!e.step && s.rangeCount) s.collapseToStart()
+    const ok = !!e.text && window.find(e.text, false, e.step < 0, true)
+    found = ok && s.rangeCount ? s.getRangeAt(0).cloneRange() : null
+    if (!found || !found.collapsed) s.removeAllRanges()
+    if (found) {
+      const range = found, r = range.getBoundingClientRect(), v = visualViewport
+      // Chừa phần trên cho thanh cố định của trang và ô tìm
+      if (r.top < 70 || r.bottom > v.height - 20 || r.left < 0 || r.right > v.width) {
+        range.startContainer.parentElement?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      }
+    }
+    draw()
+    return { doc, found: ok }
+  }
+
+  function icon() {
+    const size = l => parseInt(l.sizes?.value) || (/apple/i.test(l.rel) ? 180 : 0)
+    const links = [...document.querySelectorAll('link[rel~=icon i],link[rel^=apple-touch-icon i]')]
+      .filter(l => l.href.startsWith('https:') && !/svg/i.test(l.type) && !/\.svg\b/i.test(l.href))
+    return { icon: links.sort((a, b) => size(b) - size(a))[0]?.href ?? origin + '/apple-touch-icon.png' }
   }
 
   // MARK: Toàn màn hình
@@ -708,5 +747,5 @@
     return { ok: true }
   }
 
-  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen, viewport }
+  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen, viewport, find, icon }
 })()

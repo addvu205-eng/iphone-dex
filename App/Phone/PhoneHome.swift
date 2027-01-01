@@ -19,6 +19,9 @@ final class PhoneHome: UITabBarController {
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
+    /// Trang ghim có thể vừa đổi trên màn hình rời.
+    func showSites() { ((viewControllers?.first as? UINavigationController)?.viewControllers.first as? PhoneStart)?.showSites() }
+
     /// Sắp chuyển sang màn hình rời: lưu và đóng ghi chú, để không có hai nơi cùng sửa một file.
     func leave() {
         for case let navigation as UINavigationController in viewControllers ?? [] {
@@ -31,6 +34,7 @@ final class PhoneHome: UITabBarController {
 /// Trang chủ: tìm kiếm, trang hay dùng, đăng nhập, cách nối màn hình (FR-009).
 private final class PhoneStart: UIViewController {
     private let search = UISearchTextField()
+    private let sites = UIStackView()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -46,9 +50,9 @@ private final class PhoneStart: UIViewController {
         search.addAction(UIAction { [weak self] _ in self?.go() }, for: .editingDidEndOnExit)
         search.heightAnchor.constraint(greaterThanOrEqualToConstant: 48).isActive = true
 
-        let sites = UIStackView(arrangedSubviews: PinnedSite.all.map { SiteButton($0) })
-        sites.distribution = .fillEqually
-        sites.alignment = .top
+        sites.axis = .vertical
+        sites.spacing = 12
+        showSites()
 
         let login = UIButton(configuration: .filled(), primaryAction: UIAction(title: "Đăng nhập Google trên iPhone") { _ in
             Session.phone?.browse(URL(string: "https://mail.google.com/")!, isLogin: true)
@@ -82,6 +86,20 @@ private final class PhoneStart: UIViewController {
             stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
             stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
         ])
+    }
+
+    func showSites() {
+        sites.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let all = PinnedSite.all, each = 5
+        for start in stride(from: 0, to: all.count, by: each) {
+            var cells: [UIView] = all[start...].prefix(each).map { SiteButton($0) }
+            // Hàng thiếu thì chừa chỗ trống, biểu tượng vẫn thẳng cột
+            while cells.count < each { cells.append(UIView()) }
+            let row = UIStackView(arrangedSubviews: cells)
+            row.distribution = .fillEqually
+            row.alignment = .top
+            sites.addArrangedSubview(row)
+        }
     }
 
     private func go() {
@@ -148,7 +166,7 @@ private final class SiteButton: UIControl {
         isAccessibilityElement = true
         accessibilityTraits = .button
         accessibilityLabel = site.name
-        addAction(UIAction { _ in Session.phone?.browse(URL(string: site.url)!) }, for: .touchUpInside)
+        addAction(UIAction { _ in if let url = URL(string: site.url) { Session.phone?.browse(url) } }, for: .touchUpInside)
         NSLayoutConstraint.activate([
             tile.topAnchor.constraint(equalTo: topAnchor),
             tile.centerXAnchor.constraint(equalTo: centerXAnchor),

@@ -27,6 +27,9 @@ Dùng **tài khoản Google phụ**. Google báo lỗi hay cảnh báo thì dừ
 | B8 | Tải một PDF, vừa đọc vừa ghi chú, tắt hẳn app rồi mở lại | Ghi chú còn nguyên |
 | B9 | Rút cáp khi đang gõ; khóa máy rồi mở; sang app khác rồi quay lại | App không tắt, cửa sổ và chữ còn nguyên |
 | B10 | Để 4 cửa sổ dùng 30 phút | App không tự tắt, iPhone không nóng quá mức |
+| B11 | Mở 3 tab, tắt hẳn app rồi mở lại | Còn đủ 3 tab, đúng tab đang xem |
+| B12 | Mở một trang báo, nhấp ngôi sao cạnh địa chỉ; nhấp phải vào nó trên Dock, chọn "Bỏ ghim" | Trang hiện rồi biến mất trên Dock và ở trang mới |
+| B13 | Menu "Trang" trên cùng: "Phóng to trang", "Thu nhỏ trang", "Tìm trong trang…" | Chữ to nhỏ theo mà trang không tràn; chữ tìm thấy được tô vàng |
 
 ## C. Chuột và bàn phím rời (nếu có)
 

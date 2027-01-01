@@ -29,7 +29,7 @@ import WebKit
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
         let content = configuration.userContentController
-        addScripts(to: content, viewport: desktopViewport)
+        addScripts(to: content, viewport: desktopViewport())
         content.add(router, contentWorld: world, name: "dexFocus")
         content.add(router, contentWorld: world, name: "dexFullscreen")
         return configuration
@@ -37,7 +37,8 @@ import WebKit
 
     /// Chỉ khai hệ số phóng thì WebKit xếp trang rộng đúng bằng cửa sổ chia hệ số, vừa khít ở mọi cỡ cửa sổ.
     /// `pageZoom` thì không: trang vẫn xếp theo cả bề rộng cửa sổ rồi mới phóng, nên tràn mất bên phải.
-    static var desktopViewport: String { "initial-scale=\(Double(Desk.unit)), shrink-to-fit=no" }
+    /// `zoom`: cỡ trang người dùng chọn. WebKit chỉ cho phóng tới 5.
+    static func desktopViewport(zoom: Double = 1) -> String { "initial-scale=\(min(5, Double(Desk.unit) * zoom)), shrink-to-fit=no" }
     static let phoneViewport = "width=device-width"
 
     /// Script đã nạp không đổi được, nên cỡ giao diện đổi thì nạp lại cho các trang tải sau.

@@ -127,6 +127,7 @@
 - [ ] T063 **GIÁM ĐỐC** Cập nhật đồ thị `graphify-out/`, rà ponytail, giao bản cuối; sau T061, T062
 - [x] T064 **NHAP** App chạm trên iPhone khi chưa cắm màn hình (FR-030): trang chủ, File, Ghi chú, Cài đặt trong `App/Phone/`, test trong `AppTests/IphoneTests.swift`; sau T059
 - [x] T065 **LOI** Vừa màn hình rời 12 đến 34 inch và siêu rộng, chọn cỡ giao diện (FR-031), `data-model.md` `DesktopPreferences.scale`, trong `DesktopCore/Sources/DesktopCore/DesktopState.swift` và `App/ExternalDisplay/ExternalSceneDelegate.swift`; sau T059
+- [x] T066 **WEB** Mở lại đủ tab (FR-032), ghim trang (FR-033), cỡ từng trang (FR-034), tìm trong trang (FR-035) trong `App/Apps/Browser/` và `DesktopCore/Sources/DesktopCore/DesktopLayout.swift`, test trong `AppTests/TrangTests.swift`; sau T065
 
 ## Thứ tự và song song
 

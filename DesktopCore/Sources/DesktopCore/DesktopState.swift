@@ -12,10 +12,14 @@ public struct DesktopWindow: Codable, Equatable, Identifiable, Sendable {
     public var title: String
     /// URL (`web`) hoặc đường dẫn tương đối trong `Documents`. Không ghi log.
     public var contentRef: String?
+    /// Địa chỉ mọi tab của cửa sổ `web`, gồm cả `contentRef`; `nil` khi chỉ có một tab hoặc file do bản cũ ghi.
+    public var tabs: [String]?
     public internal(set) var frame: CGRect
     public internal(set) var restoreFrame: CGRect
     public internal(set) var presentation = WindowPresentation.normal
     public internal(set) var preMinimizeState = WindowPresentation.normal
+    /// Số trang web cửa sổ này giữ.
+    public var pages: Int { kind == .web ? max(1, tabs?.count ?? 1) : 0 }
 
     /// Đang thu nhỏ thì vẫn nằm dưới Dock, mở lại mới phóng to. Khung lấy theo màn hình ở `setScreen`.
     mutating func maximizeOnce() {
@@ -118,10 +122,11 @@ public struct DesktopState: Equatable, Sendable {
         return window.id
     }
 
-    public mutating func update(_ id: UUID, title: String, contentRef: String?) {
+    public mutating func update(_ id: UUID, title: String, contentRef: String?, tabs: [String]? = nil) {
         guard let i = index(id) else { return }
         windows[i].title = title
         windows[i].contentRef = contentRef
+        windows[i].tabs = tabs
     }
 
     /// Đưa lên trên cùng; đang thu nhỏ thì mở lại đúng trạng thái trước đó.

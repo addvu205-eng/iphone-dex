@@ -141,13 +141,17 @@ Người dùng chọn hình nền, chế độ sáng/tối, tìm nhanh app và f
 - **FR-018**: Ghi chú PHẢI tự lưu và không bao giờ bị ghi đè bằng dữ liệu hỏng.
 - **FR-019**: PHẢI xem được PDF, ảnh và video.
 - **FR-028**: PHẢI có nút "Xóa dữ liệu web", hỏi lại trước khi xóa.
+- **FR-032**: Mở lại app PHẢI còn đủ mọi tab và đúng tab đang xem; tab khác chọn tới mới tải. Người dùng yêu cầu FR-032 đến FR-035 ngày 2027-01-01.
+- **FR-033**: Người dùng PHẢI ghim và bỏ ghim được trang (tối đa 10), hiện ở Dock, trang mới và trang chủ iPhone.
+- **FR-034**: PHẢI phóng to, thu nhỏ được từng trang web (50% đến 250%), trang luôn vừa khít cửa sổ, nhớ theo tên miền.
+- **FR-035**: PHẢI tìm được chữ trong trang đang xem, đi tới và lùi giữa các chỗ thấy. Chưa tìm trong khung nhúng.
 
 **US5**
 - **FR-020**: Bố cục, hình nền và chế độ sáng/tối PHẢI được nhớ giữa các lần mở app.
 - **FR-029**: PHẢI tìm nhanh được app, file và ghi chú theo tên, gõ không dấu vẫn ra.
 
 **Chung**
-- **FR-021**: App KHÔNG được gửi dữ liệu dùng app đi đâu, cũng không ghi log phím gõ hay địa chỉ trang. Địa chỉ của cửa sổ đang mở chỉ lưu trong máy để khôi phục bố cục và mất khi đóng cửa sổ.
+- **FR-021**: App KHÔNG được gửi dữ liệu dùng app đi đâu, cũng không ghi log phím gõ hay địa chỉ trang. Địa chỉ của cửa sổ đang mở chỉ lưu trong máy để khôi phục bố cục và mất khi đóng cửa sổ. Trang người dùng tự ghim và cỡ trang đã chỉnh (theo tên miền) cũng chỉ lưu trong máy; "Xóa dữ liệu web" xóa luôn cỡ trang.
 - **FR-031**: Desktop PHẢI vừa màn hình rời 12 đến 34 inch, gồm 16:9, 16:10, 3:2 và siêu rộng, chọn được cỡ giao diện. Người dùng yêu cầu ngày 2026-12-28.
 - **FR-030**: Khi chưa nối màn hình rời, iPhone PHẢI dùng được như một app chạm bình thường: mở trang web, xem file, viết ghi chú, đổi cài đặt; dùng chung dữ liệu với desktop. Nối màn hình thì trang đang xem PHẢI mở tiếp trên desktop. Người dùng yêu cầu ngày 2026-12-27.
 

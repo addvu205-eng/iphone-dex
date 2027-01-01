@@ -7,14 +7,14 @@ import WebKit
 /// Mọi test dùng chung `Session` và kho trang web, nên chạy lần lượt.
 @Suite(.serialized) @MainActor struct AppTests {}
 
-/// Chờ tối đa 20 giây cho tới khi điều kiện đúng.
+/// Chờ tối đa 60 giây cho tới khi điều kiện đúng: máy ảo có lúc mất 24 giây mới mở xong tiến trình web.
 @MainActor func waitUntil(sourceLocation: SourceLocation = #_sourceLocation, _ condition: () async throws -> Bool) async throws {
-    for _ in 0..<200 {
+    for _ in 0..<600 {
         if try await condition() { return }
         try await Task.sleep(for: .milliseconds(100))
     }
     let done = try await condition()
-    try #require(done, "Chờ 20 giây không thấy", sourceLocation: sourceLocation)
+    try #require(done, "Chờ 60 giây không thấy", sourceLocation: sourceLocation)
 }
 
 @MainActor func find<T: UIView>(_ type: T.Type, in view: UIView, where match: (T) -> Bool = { _ in true }) -> T? {
