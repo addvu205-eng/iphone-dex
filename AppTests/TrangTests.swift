@@ -267,37 +267,39 @@ extension AppTests {
     @Test func timTrongTrang() async throws {
         let trang = try await Trang()
         defer { trang.ban.dong() }
-        _ = try await trang.js("document.body.insertAdjacentHTML('beforeend', '<p id=mot style=top:2300px>Sông Hồng mưa</p><p id=hai style=top:2700px>Sông Hồng nắng</p>'); 0")
+        _ = try await trang.js("document.body.insertAdjacentHTML('beforeend', '<p id=mot style=top:1300px>Sông Hồng mưa</p><p id=hai style=top:2300px>Sông Hồng nắng</p>'); 0")
         try await trang.nhap(100, 75)
         try await waitUntil { trang.web.target?.kind == .text }
         let keyboard = trang.ban.desktop.keyboard
         func dang(_ expected: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
             try await trang.thay(expected, sourceLocation: sourceLocation) {
-                try await trang.js("(() => { const s = getSelection(); return s + '|' + (s.anchorNode?.parentElement?.id ?? '') })()")
+                // Chỗ thấy nằm giữa màn hình, và không thành vùng chọn để iOS khỏi vẽ hai chấm kéo lên trang
+                try await trang.js("""
+                    (() => { const thay = ['mot', 'hai'].filter(id => { const r = document.getElementById(id).getBoundingClientRect()
+                    return r.top > 60 && r.bottom < visualViewport.height }); return thay + '|' + getSelection() })()
+                    """)
             }
         }
         keyboard.press(KeyPress(key: .character("f"), modifiers: .command))
         let bar = try #require(find(FindBar.self, in: trang.browser))
         #expect(!bar.isHidden)
         try await trang.go("sông hồng")
-        try await dang("Sông Hồng|mot")
-        #expect((try await trang.js("scrollY") as? Double ?? 0) > 1000)
+        try await dang("mot|")
         keyboard.press(KeyPress(key: .enter))
-        try await dang("Sông Hồng|hai")
+        try await dang("hai|")
         keyboard.press(KeyPress(key: .enter, modifiers: .shift))
-        try await dang("Sông Hồng|mot")
+        try await dang("mot|")
         #expect(!bar.isMissing)
         // Nhấp trong ô tìm không được lọt xuống trang nằm dưới
         _ = try await trang.ghi()
         trang.ban.nhap(bar.forward)
-        try await dang("Sông Hồng|hai")
+        try await dang("hai|")
         #expect(try await trang.ghi().allSatisfy { !$0.hasPrefix("click") && !$0.hasPrefix("mousedown") })
         try await trang.go(" zzz")
         try await waitUntil { bar.isMissing }
         #expect(try await trang.js("document.getElementById('o').value") as? String == "")
         keyboard.press(KeyPress(key: .escape))
         #expect(bar.isHidden)
-        try await trang.thay("") { try await trang.js("getSelection().toString()") }
     }
 
     /// ⌘+ và ⌘−: trang xếp lại vừa khít cửa sổ ở cỡ mới, nhấp vẫn trúng, tải lại vẫn nhớ.

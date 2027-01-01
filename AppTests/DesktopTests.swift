@@ -344,7 +344,8 @@ extension AppTests {
             try await Task.sleep(for: .seconds(2))
         }
         try await xong()
-        browser.newTab()?.load(URLRequest(url: URL(string: "https://vnexpress.net/")!))
+        browser.newTab()
+        browser.load(URL(string: "https://vnexpress.net/")!)
         try await xong()
         browser.togglePin()
         try await Task.sleep(for: .seconds(3))
@@ -366,6 +367,14 @@ extension AppTests {
         ban.di(CGPoint(x: 960, y: 1080))
         try await Task.sleep(for: .seconds(5))
         try ban.chup("52-trang-moi-co-ghim")
+        // Trang chủ iPhone có cả trang vừa ghim
+        let phone = try #require(Session.phone), window = try #require(phone.view.window), connected = Session.isConnected
+        defer { Session.isConnected = connected }
+        Session.isConnected = false
+        phone.home.selectedIndex = 0
+        #expect(find(UIControl.self, in: phone.view) { $0.accessibilityLabel == "vnexpress.net" } != nil)
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("53-iphone-trang-ghim", window)
     }
 
     /// Chụp để người xem so với macOS; không so điểm ảnh.
