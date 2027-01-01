@@ -1,4 +1,5 @@
 import DesktopCore
+import Foundation
 import Testing
 import UIKit
 import WebKit
@@ -25,6 +26,23 @@ import WebKit
     return nil
 }
 
+/// Chỉ để đo: báo khi luồng chính đứng quá 3 giây, máy build thấy tệp thì chụp trạng thái tiến trình.
+nonisolated func canhTreo() {
+    Thread.detachNewThread {
+        while true {
+            let done = DispatchSemaphore(value: 0), start = Date()
+            DispatchQueue.main.async { done.signal() }
+            while done.wait(timeout: .now() + 3) == .timedOut {
+                print("DO luồng chính đứng \(Int(-start.timeIntervalSinceNow)) giây")
+                try? Data().write(to: URL(filePath: "/tmp/treo-dex"))
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+    }
+}
+let canh: Void = canhTreo()
+func moc(_ text: String) { print("DO \(Date().formatted(.iso8601)) \(text)") }
+
 /// Desktop 1920×1080 trong một cửa sổ thường, điều khiển đúng bằng đường của touchpad và bàn phím.
 @MainActor final class Ban {
     let desktop: DesktopViewController
@@ -33,6 +51,7 @@ import WebKit
 
     init(_ store: DesktopLayoutStore? = nil, size: CGSize = CGSize(width: 1920, height: 1080)) throws {
         self.store = store ?? DesktopLayoutStore(url: URL.temporaryDirectory.appending(path: UUID().uuidString + ".json"))
+        _ = canh
         let scene = try #require(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         desktop = DesktopViewController(store: self.store)
         Session.desktop = desktop
@@ -98,6 +117,8 @@ import WebKit
         let window = other ?? self.window
         guard let folder = ProcessInfo.processInfo.environment["ANH_CHUP"] else { return }
         if other == nil, ProcessInfo.processInfo.environment["ANH_CHI_IPHONE"] == "1" { return }
+        moc("chụp \(name)")
+        defer { moc("xong \(name)") }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true

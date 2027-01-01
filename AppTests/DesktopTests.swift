@@ -344,10 +344,15 @@ extension AppTests {
             try await Task.sleep(for: .seconds(2))
         }
         try await xong()
+        moc("wiki xong, tải \(browser.current.webView.isLoading)")
         browser.newTab()
+        moc("tab mới xong")
         browser.load(URL(string: "https://vnexpress.net/")!)
+        moc("gọi tải báo xong")
         try await xong()
+        moc("báo xong, tải \(browser.current.webView.isLoading)")
         browser.togglePin()
+        for _ in 0..<20 { try await Task.sleep(for: .milliseconds(500)); moc("logo \(PinnedSite.all.last?.icon ?? "không có")") }
         try await Task.sleep(for: .seconds(3))
         try ban.chup("49-ghim-trang")
         let first = try #require(browser.tabs.first)

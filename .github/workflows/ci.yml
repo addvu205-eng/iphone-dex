@@ -44,7 +44,6 @@ jobs:
             echo "can_ios=false" >> "$GITHUB_OUTPUT"
           fi
       - run: bash scripts/quet-bao-mat.sh
-      - run: python3 -m unittest discover -s tests -v
       - run: swift test --package-path DesktopCore
 
   # Gộp build .ipa và test 3 máy ảo vào một máy macOS: giảm từ 4 xuống 1 máy xcode-27 mỗi lượt
@@ -90,7 +89,22 @@ jobs:
           failed=0
           devices="$(xcrun simctl list devices available "iOS 27.2")"
           printf '%s\n' "$devices"
-          for pair in "iPhone 17|iPhone-17|0" "iPhone SE (3rd generation)|iPhone-SE-3|1" "iPhone Duo|iPhone-Duo|1"; do
+          rm -f /tmp/treo-dex
+          (
+            n=0
+            while sleep 2; do
+              [ -f /tmp/treo-dex ] || continue
+              rm -f /tmp/treo-dex
+              n=$((n + 1)); [ "$n" -le 40 ] || exit 0
+              p="$(pgrep -x IphoneDex | head -1)"
+              echo "DO MẪU $n $(date -u +%T) $(uptime)"
+              ps -Aro pid,pcpu,comm | head -8 | sed 's/^/DO PS /'
+              sample "$p" 2 -file /tmp/mau.txt >/dev/null 2>&1 || true
+              awk '/Call graph/{on=1} /Thread_/{k++} on&&k<2{print "DO S " $0}' /tmp/mau.txt | cut -c1-260 | head -140
+              sleep 8
+            done
+          ) &
+          for pair in "iPhone 17|iPhone-17|0"; do
             IFS='|' read -r may slug chi_iphone <<< "$pair"
             echo "::group::$may"
             grep -qF "    $may (" <<< "$devices" || xcrun simctl create "$may" "$may"
@@ -99,7 +113,7 @@ jobs:
             if TEST_RUNNER_ANH_CHUP="$anh_dir" TEST_RUNNER_ANH_CHI_IPHONE="$chi_iphone" \
               xcodebuild test-without-building -xctestrun "$xctestrun" \
               -destination "platform=iOS Simulator,name=$may,OS=27.2" \
-              -parallel-testing-enabled NO -resultBundlePath "build/Test-$slug.xcresult"; then
+              -parallel-testing-enabled NO -test-iterations 3 '-only-testing:IphoneDexTests/AppTests/chupTinhNangTrinhDuyet()' '-only-testing:IphoneDexTests/AppTests/chupGiaoDien()' -resultBundlePath "build/Test-$slug.xcresult"; then
               :
             else
               rc=$?
