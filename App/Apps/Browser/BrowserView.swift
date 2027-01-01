@@ -66,8 +66,8 @@ final class BrowserView: UIView, WindowContent {
             self?.isFinding = true
             self?.updateTarget()
         }
-        findBar.previous.action = { [weak self] in self?.find(-1) }
-        findBar.next.action = { [weak self] in self?.find(1) }
+        findBar.backward.action = { [weak self] in self?.find(-1) }
+        findBar.forward.action = { [weak self] in self?.find(1) }
         findBar.close.action = { [weak self] in self?.closeFind() }
         let urls = (saved.isEmpty ? [ref].compactMap { $0 } : saved).compactMap(destination(for:))
         for url in urls {

@@ -289,7 +289,7 @@ extension AppTests {
         #expect(!bar.isMissing)
         // Nhấp trong ô tìm không được lọt xuống trang nằm dưới
         _ = try await trang.ghi()
-        trang.ban.nhap(bar.next)
+        trang.ban.nhap(bar.forward)
         try await dang("Sông Hồng|hai")
         #expect(try await trang.ghi().allSatisfy { !$0.hasPrefix("click") && !$0.hasPrefix("mousedown") })
         try await trang.go(" zzz")
