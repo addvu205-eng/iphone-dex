@@ -102,6 +102,7 @@ final class BrowserView: UIView, WindowContent {
         tabs.insert(web, at: place)
         stage.insertSubview(web.webView, at: 0)
         web.onChange = { [weak self] in self?.update() }
+        web.onFinish = { [weak self, weak web] in if let web { self?.learnIcon(web) } }
         web.onTarget = { [weak self, weak web] in if self?.current === web, self?.isTyping == false { self?.updateTarget() } }
         web.onCursor = { Session.desktop.refreshCursor() }
         web.onNotice = { Session.desktop.toast($0) }
@@ -305,6 +306,12 @@ final class BrowserView: UIView, WindowContent {
         let name = isHome ? (host.hasPrefix("www.") ? String(host.dropFirst(4)) : host) : String(web.title.prefix(60))
         PinnedSite.update { $0.append(Pin(name: name, url: ref)) }
         Session.desktop.toast("Đã ghim “\(name)” vào Dock và trang mới.")
+        learnIcon(web)
+    }
+
+    /// Hỏi trang đã ghim xem logo ở đâu. Trang đang bận thì có thể không trả lời, nên mỗi lần trang tải xong lại hỏi cho tới khi biết.
+    private func learnIcon(_ web: WebTab) {
+        guard let ref = web.address?.absoluteString, PinnedSite.all.contains(where: { $0.url == ref && $0.icon.isEmpty }) else { return }
         Task {
             guard let icon = await web.icon(), icon.utf8.count < 2000 else { return }
             PinnedSite.update { pins in

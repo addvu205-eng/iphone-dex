@@ -22,6 +22,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     private(set) var target: WebTextTarget?
 
     var onChange: (() -> Void)?
+    var onFinish: (() -> Void)?
     var onError: ((_ message: String, _ url: URL?) -> Void)?
     var onTarget: (() -> Void)?
     var onCursor: (() -> Void)?
@@ -234,6 +235,8 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         leaveFullscreen()
         onChange?()
     }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { onFinish?() }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
         fail(error)
