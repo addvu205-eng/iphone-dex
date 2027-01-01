@@ -356,6 +356,11 @@ extension AppTests {
         #expect(ban.store.load()?.preferences.pins?.last == Pin(name: "mau.test", url: "https://mau.test/", icon: "https://mau.test/to.png"))
         #expect(find(DexControl.self, in: trang.browser) { $0.accessibilityLabel == "Bỏ ghim trang" } != nil)
 
+        // Lúc ghim chưa biết logo: lần sau trang tải xong thì hỏi lại
+        PinnedSite.update { $0[$0.count - 1].icon = nil }
+        try await trang.nap()
+        try await waitUntil { PinnedSite.all.last?.icon == "https://mau.test/apple-touch-icon.png" }
+
         trang.browser.newTab()
         ban.window.layoutIfNeeded()
         let site = try #require(find(DexControl.self, in: trang.browser) { $0.accessibilityLabel == "mau.test" && $0.bounds.height > 50.u })
