@@ -42,10 +42,11 @@ final class DockView: UIView {
         glass.frame.contains(point) || icons.contains { $0.frame.contains(point) }
     }
 
+    private var gaps: CGFloat { 10.u + CGFloat(items.filter(\.startsGroup).count) * 8.u }
+    /// Ghim nhiều trang quá thì biểu tượng nhỏ lại cho vừa màn hình.
+    private var base: CGFloat { max(8.u, min(iconSize.u, (bounds.width - 20.u - gaps) / CGFloat(max(1, items.count)) - 8.u)) }
     /// Bề rộng khi không phóng, để đặt khung.
-    var fittingWidth: CGFloat {
-        CGFloat(items.count) * (iconSize + 8).u + 10.u + CGFloat(items.filter(\.startsGroup).count) * 8.u
-    }
+    private var fittingWidth: CGFloat { CGFloat(items.count) * (base + 8.u) + gaps }
 
     func hover(_ point: CGPoint?) {
         guard point != pointer else { return }
@@ -60,7 +61,7 @@ final class DockView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let base = iconSize.u, gap = 8.u, side = 9.u, height = (iconSize + 17).u
+        let base = self.base, gap = 8.u, side = 9.u, height = (iconSize + 17).u
         // Vị trí gốc, chưa phóng
         var centers: [CGFloat] = [], x = (bounds.width - fittingWidth) / 2 + side
         for item in items {

@@ -332,6 +332,42 @@ extension AppTests {
         try ban.chup("38-iphone-youtube", window)
     }
 
+    /// Nhiều tab, tìm trong trang, phóng to trang, menu Trang và trang ghim; ảnh để người xem.
+    @Test func chupTinhNangTrinhDuyet() async throws {
+        if ProcessInfo.processInfo.environment["ANH_CHI_IPHONE"] == "1" { return }
+        let ban = try Ban()
+        defer { ban.dong() }
+        for site in PinnedSite.all { _ = await SiteIcons.load(site) }
+        let browser = try #require(ban.desktop.open(.web, "https://vi.wikipedia.org/wiki/H%C3%A0_N%E1%BB%99i") as? BrowserView)
+        func xong() async throws {
+            for _ in 0..<60 where browser.current.webView.isLoading || browser.current.host == nil { try await Task.sleep(for: .milliseconds(500)) }
+            try await Task.sleep(for: .seconds(2))
+        }
+        try await xong()
+        browser.newTab()?.load(URLRequest(url: URL(string: "https://vnexpress.net/")!))
+        try await xong()
+        browser.togglePin()
+        try await Task.sleep(for: .seconds(3))
+        try ban.chup("49-ghim-trang")
+        let first = try #require(browser.tabs.first)
+        ban.nhap(try ban.nut(first.title))
+        browser.openFind()
+        ban.go("hồ gươm")
+        try await Task.sleep(for: .seconds(2))
+        try ban.chup("50-tim-trong-trang")
+        ban.desktop.keyboard.press(KeyPress(key: .escape))
+        for _ in 0..<3 { browser.zoom(1) }
+        try await Task.sleep(for: .seconds(2))
+        ban.nhap(try ban.nut("Trang"))
+        try await Task.sleep(for: .seconds(1))
+        try ban.chup("51-phong-to-menu-trang")
+        ban.nhap(CGPoint(x: 1000, y: 900))
+        browser.newTab()
+        ban.di(CGPoint(x: 960, y: 1080))
+        try await Task.sleep(for: .seconds(5))
+        try ban.chup("52-trang-moi-co-ghim")
+    }
+
     /// Chụp để người xem so với macOS; không so điểm ảnh.
     @Test func chupGiaoDien() async throws {
         let ban = try Ban()

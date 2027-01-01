@@ -1,12 +1,37 @@
 import DesktopCore
 import UIKit
 
-/// Trang ghim trên Dock. Logo do `SiteIcons` tải lúc chạy, repo không chứa.
+/// Trang ghim trên Dock, trang mới và trang chủ iPhone. Logo do `SiteIcons` tải lúc chạy, repo không chứa.
 struct PinnedSite {
     /// `symbol` hiện tạm khi chưa tải được logo `icon`.
     var name: String, url: String, icon: String, symbol: String, color: UInt32
     var host: String { URL(string: url)?.host() ?? "" }
-    @MainActor static let all = [
+    static let limit = 10
+    /// Trang người dùng ghim, hoặc các trang có sẵn khi chưa đổi gì.
+    @MainActor static var all: [PinnedSite] {
+        guard let pins = Session.desktop.preferences.pins else { return builtIn }
+        return pins.map { pin in
+            builtIn.first { $0.url == pin.url } ?? PinnedSite(name: pin.name, url: pin.url, icon: pin.icon ?? "", symbol: "globe", color: 0x2f6fe4)
+        }
+    }
+    @MainActor static func update(_ change: (inout [Pin]) -> Void) {
+        var pins = Session.desktop.preferences.pins ?? builtIn.map { Pin(name: $0.name, url: $0.url) }
+        change(&pins)
+        Session.desktop.updatePreferences { $0.pins = pins }
+    }
+    /// Menu nhấp phải ở Dock và trang mới.
+    @MainActor func menu(open: @escaping () -> Void) -> [MenuItem] {
+        [
+            MenuItem("Mở \(name)", action: open),
+            MenuItem("Bỏ ghim") { Self.update { pins in pins.removeAll { $0.url == url } } },
+        ]
+    }
+    /// Cửa sổ đang mở trang này. Ghim cả trang web thì cùng tên miền là đủ, ghim một bài thì phải đúng bài đó.
+    func isShown(at ref: String?) -> Bool {
+        let isWholeSite = ["", "/"].contains(URL(string: url)?.path() ?? "")
+        return ref == url || isWholeSite && ref.flatMap { URL(string: $0)?.host() } == host
+    }
+    private static let builtIn = [
         PinnedSite(
             name: "Google", url: "https://www.google.com/", icon: "https://www.google.com/images/branding/googleg/1x/googleg_standard_color_128dp.png",
             symbol: "g.circle.fill", color: 0x2f6fe4),
@@ -181,10 +206,14 @@ final class DesktopViewController: UIViewController {
     }
 
     func updatePreferences(_ change: (inout DesktopPreferences) -> Void) {
+        let old = preferences
         change(&preferences)
         applyPreferences()
         // Đổi cài đặt trên iPhone khi chưa nối màn hình: dựng desktop lúc này sẽ co cửa sổ theo cỡ iPhone
         if isViewLoaded { relayout() }
+        if old.pins != preferences.pins || old.zooms != preferences.zooms {
+            for case let item as BrowserView in views.values.map(\.content) { item.restyle() }
+        }
         scheduleSave()
     }
 
@@ -267,7 +296,7 @@ final class DesktopViewController: UIViewController {
     private func make(_ window: DesktopWindow) -> DesktopWindowView {
         let id = window.id
         let content: any WindowContent = switch window.kind {
-        case .web: BrowserView(url: window.contentRef.flatMap(destination(for:)))
+        case .web: BrowserView(ref: window.contentRef, tabs: window.tabs ?? [])
         case .files: FilesView(path: window.contentRef)
         case .notes: NotesView(path: window.contentRef)
         case .viewer: ViewerView(path: window.contentRef)
@@ -277,7 +306,7 @@ final class DesktopViewController: UIViewController {
         views[id] = item
         content.onChange = { [weak self, weak content] in
             guard let self, let content else { return }
-            state.update(id, title: content.title, contentRef: content.contentRef)
+            state.update(id, title: content.title, contentRef: content.contentRef, tabs: content.tabRefs)
             updateChrome()
             scheduleSave()
         }
@@ -300,7 +329,7 @@ final class DesktopViewController: UIViewController {
             focus(old.id)
             return views[old.id]?.content
         }
-        if kind == .web, WebTab.liveCount >= DesktopLayout.maxWebPages {
+        if kind == .web, WebTab.isFull {
             toast(WebTab.tooMany)
             return nil
         }
@@ -371,6 +400,9 @@ final class DesktopViewController: UIViewController {
         sync(animated: true)
         scheduleSave()
     }
+
+    /// Trang của các cửa sổ chưa dựng nội dung.
+    var sleepingPages: Int { state.windows.filter { views[$0.id] == nil }.map(\.pages).reduce(0, +) }
 
     private func id(of content: any WindowContent) -> UUID? { views.first { $0.value.content === content }?.key }
     private var active: DesktopWindowView? { activeID.flatMap { views[$0] } }
@@ -596,7 +628,7 @@ final class DesktopViewController: UIViewController {
         let active = activeID.flatMap(state.window)
         let key = "\(active?.kind.rawValue ?? "-")" + state.windows.map {
             "\($0.id)\($0.presentation == .minimized)\($0.presentation == .minimized ? $0.title : "")\($0.kind)"
-        }.sorted().joined()
+        }.sorted().joined() + PinnedSite.all.map { $0.url + $0.icon }.joined()
         guard key != chrome else { return }
         chrome = key
         menuBar.menus = menus(for: active?.kind)
@@ -615,7 +647,7 @@ final class DesktopViewController: UIViewController {
         let new: () -> [MenuItem] = { WindowKind.apps.dropLast().map { kind in MenuItem(kind.name, symbol: kind.symbol, action: act { $0.open(kind) }) } }
         guard let kind else { return [("", general), ("Desktop", general), ("Mở", new)] }
         let close = MenuItem("Đóng cửa sổ", shortcut: "⌘W", action: onActive { $0.close($1) })
-        return [
+        var menus: [(title: String, items: () -> [MenuItem])] = [
             ("", general),
             (kind.name, { [
                 MenuItem("Thu nhỏ", shortcut: "⌘M", action: onActive { $0.minimize($1) }),
@@ -644,6 +676,8 @@ final class DesktopViewController: UIViewController {
                 ] + windowItems(state.windows)
             }),
         ]
+        if kind == .web { menus.insert(("Trang", { [weak self] in (self?.active?.content as? BrowserView)?.pageActions ?? [] }), at: 4) }
+        return menus
     }
 
     private func windowItems(_ windows: [DesktopWindow]) -> [MenuItem] {
@@ -667,7 +701,7 @@ final class DesktopViewController: UIViewController {
             let open: () -> Void = { [weak self] in self?.openSite(site) }
             return DockItem(
                 id: site.url, name: site.name, tile: { TileView(site) }, isRunning: false, startsGroup: i == 0, open: open,
-                menu: { [MenuItem("Mở \(site.name)", action: open)] })
+                menu: { site.menu(open: open) })
         }
         items += state.windows.filter { $0.presentation == .minimized }.enumerated().map { i, window in
             let open: () -> Void = { [weak self] in self?.focus(window.id) }
@@ -680,7 +714,7 @@ final class DesktopViewController: UIViewController {
     }
 
     func openSite(_ site: PinnedSite) {
-        let same = state.windows.last { $0.kind == .web && $0.contentRef.flatMap { URL(string: $0)?.host() } == site.host }
+        let same = state.windows.last { $0.kind == .web && site.isShown(at: $0.contentRef) }
         if let same { focus(same.id) } else { open(.web, site.url) }
     }
 
@@ -736,6 +770,9 @@ final class DesktopViewController: UIViewController {
     }
 
     private func shortcut(_ press: KeyPress) -> Bool {
+        var press = press
+        // Dấu + nằm trên phím =, phải giữ Shift mới ra
+        if press.modifiers == [.command, .shift], [.character("+"), .character("=")].contains(press.key) { press.modifiers = .command }
         if press.key == .tab, press.modifiers == .option {
             leaveFullscreen()
             state.cycle()

@@ -19,7 +19,7 @@ import WebKit
         }
     }
 
-    private func nap() async throws {
+    func nap() async throws {
         let url = try #require(Bundle(for: Ban.self).url(forResource: "mau", withExtension: "html"))
         // Không thì app hủy rồi tải mau.test thật, như khi trang tự sang tên miền khác
         web.isAppLoad = true
@@ -261,6 +261,143 @@ extension AppTests {
         try await khit("nửa màn hình")
         trang.ban.desktop.updatePreferences { $0.scale = 0.85 }
         try await khit("cỡ giao diện nhỏ")
+    }
+
+    /// ⌘F: tô và cuộn tới chỗ thấy, Enter đi tiếp, Shift Enter quay lại, chữ gõ vào ô tìm không lọt vào trang.
+    @Test func timTrongTrang() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        _ = try await trang.js("document.body.insertAdjacentHTML('beforeend', '<p id=mot style=top:2300px>Sông Hồng mưa</p><p id=hai style=top:2700px>Sông Hồng nắng</p>'); 0")
+        try await trang.nhap(100, 75)
+        try await waitUntil { trang.web.target?.kind == .text }
+        let keyboard = trang.ban.desktop.keyboard
+        func dang(_ expected: String, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+            try await trang.thay(expected, sourceLocation: sourceLocation) {
+                try await trang.js("(() => { const s = getSelection(); return s + '|' + (s.anchorNode?.parentElement?.id ?? '') })()")
+            }
+        }
+        keyboard.press(KeyPress(key: .character("f"), modifiers: .command))
+        let bar = try #require(find(FindBar.self, in: trang.browser))
+        #expect(!bar.isHidden)
+        try await trang.go("sông hồng")
+        try await dang("Sông Hồng|mot")
+        #expect((try await trang.js("scrollY") as? Double ?? 0) > 1000)
+        keyboard.press(KeyPress(key: .enter))
+        try await dang("Sông Hồng|hai")
+        keyboard.press(KeyPress(key: .enter, modifiers: .shift))
+        try await dang("Sông Hồng|mot")
+        #expect(!bar.isMissing)
+        // Nhấp trong ô tìm không được lọt xuống trang nằm dưới
+        _ = try await trang.ghi()
+        trang.ban.nhap(bar.next)
+        try await dang("Sông Hồng|hai")
+        #expect(try await trang.ghi().allSatisfy { !$0.hasPrefix("click") && !$0.hasPrefix("mousedown") })
+        try await trang.go(" zzz")
+        try await waitUntil { bar.isMissing }
+        #expect(try await trang.js("document.getElementById('o').value") as? String == "")
+        keyboard.press(KeyPress(key: .escape))
+        #expect(bar.isHidden)
+        try await trang.thay("") { try await trang.js("getSelection().toString()") }
+    }
+
+    /// ⌘+ và ⌘−: trang xếp lại vừa khít cửa sổ ở cỡ mới, nhấp vẫn trúng, tải lại vẫn nhớ.
+    @Test func coTungTrang() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        let keyboard = trang.ban.desktop.keyboard
+        func co(_ zoom: Double, sourceLocation: SourceLocation = #_sourceLocation) async throws {
+            #expect(trang.ban.desktop.preferences.zoom(for: "mau.test") == zoom, sourceLocation: sourceLocation)
+            trang.ban.window.layoutIfNeeded()
+            let expected = trang.web.webView.bounds.width / (Desk.unit * zoom)
+            try await trang.thay("khít", sourceLocation: sourceLocation) {
+                try await trang.js("""
+                    (() => { const v = visualViewport.width, w = document.documentElement.clientWidth
+                    return Math.abs(v - \(expected)) < 2 && Math.abs(w - v) < 2 ? 'khít' : JSON.stringify([\(expected), v, w, innerWidth]) })()
+                    """)
+            }
+        }
+        keyboard.press(KeyPress(key: .character("+"), modifiers: [.command, .shift]))
+        try await co(1.1)
+        for _ in 0..<9 { keyboard.press(KeyPress(key: .character("="), modifiers: .command)) }
+        try await co(2.5)
+        for _ in 0..<20 { keyboard.press(KeyPress(key: .character("-"), modifiers: .command)) }
+        try await co(0.5)
+        keyboard.press(KeyPress(key: .character("0"), modifiers: .command))
+        try await co(1)
+        for _ in 0..<2 { keyboard.press(KeyPress(key: .character("="), modifiers: .command)) }
+        try await co(1.25)
+        try await trang.nap()
+        try await co(1.25)
+        _ = try await trang.ghi()
+        try await trang.nhap(70, 30)
+        var seen: [String] = []
+        try await waitUntil {
+            seen += try await trang.ghi()
+            return seen.contains("click:nut")
+        }
+    }
+
+    /// Ngôi sao cạnh địa chỉ: trang vào Dock và trang mới, lưu lại, nhấp phải để bỏ, quá mười thì báo.
+    @Test func ghimTrang() async throws {
+        let trang = try await Trang()
+        defer { trang.ban.dong() }
+        let ban = trang.ban, dock = try #require(find(DockView.self, in: ban.desktop.view)), count = PinnedSite.all.count
+        _ = try await trang.js("""
+            document.head.insertAdjacentHTML('beforeend', `<link rel=icon sizes=32x32 href=/nho.png><link rel=icon sizes=any type=image/svg+xml href=/ve.svg>
+            <link rel="shortcut icon" href="http://mau.test/a.ico"><link rel=apple-touch-icon href=/to.png>`); 0
+            """)
+        ban.nhap(try ban.nut("Ghim trang"))
+        #expect(PinnedSite.all.count == count + 1 && PinnedSite.all.last?.name == "mau.test")
+        try await waitUntil { PinnedSite.all.last?.icon == "https://mau.test/to.png" }
+        #expect(dock.items.contains { $0.name == "mau.test" })
+        ban.desktop.saveNow()
+        #expect(ban.store.load()?.preferences.pins?.last == Pin(name: "mau.test", url: "https://mau.test/", icon: "https://mau.test/to.png"))
+        #expect(find(DexControl.self, in: trang.browser) { $0.accessibilityLabel == "Bỏ ghim trang" } != nil)
+
+        trang.browser.newTab()
+        ban.window.layoutIfNeeded()
+        let site = try #require(find(DexControl.self, in: trang.browser) { $0.accessibilityLabel == "mau.test" && $0.bounds.height > 50.u })
+        ban.nhap(site, .right)
+        ban.nhap(try ban.nut("Bỏ ghim"))
+        #expect(PinnedSite.all.count == count && !dock.items.contains { $0.name == "mau.test" })
+
+        // Đầy Dock: biểu tượng nhỏ lại, vẫn nằm trong màn hình, không ghim thêm được
+        PinnedSite.update { pins in while pins.count < PinnedSite.limit { pins.append(Pin(name: "\(pins.count)", url: "https://\(pins.count).test/bai")) } }
+        ban.desktop.updatePreferences { ($0.scale, $0.dockIconSize) = (1.2, 58) }
+        for _ in 0..<8 { 
+            ban.desktop.open(.files)
+            ban.desktop.minimize(try #require(ban.desktop.state.activeWindowID))
+        }
+        ban.window.layoutIfNeeded()
+        let icons = dock.subviews.filter { $0 is DexControl }
+        #expect(icons.count == 22 && icons.allSatisfy { $0.frame.minX >= 0 && $0.frame.maxX <= dock.bounds.width && $0.frame.width > 20.u })
+        PinnedSite.update { $0.removeAll() }
+        #expect(PinnedSite.all.isEmpty)
+    }
+
+    /// Ba tab, tắt app mở lại: đủ ba tab, đúng tab đang xem, tab khác chọn tới mới tải. Thu nhỏ rồi mới tắt cũng vậy.
+    @Test func moLaiDuTab() async throws {
+        let ban = try Ban()
+        let refs = ["mot", "hai", "ba"].map { "https://\($0).invalid/" }
+        let browser = try #require(ban.desktop.open(.web, refs[0]) as? BrowserView)
+        for ref in refs.dropFirst() { browser.newTab()?.load(URLRequest(url: try #require(URL(string: ref)))) }
+        try await waitUntil { browser.tabs.allSatisfy { $0.failure != nil } }
+        #expect(ban.desktop.state.windows[0].tabs == refs && ban.desktop.state.windows[0].contentRef == refs[2])
+        ban.desktop.saveNow()
+        let again = try Ban(ban.store), other = try #require(find(BrowserView.self, in: again.desktop.view))
+        #expect(other.tabRefs == refs && other.index == 2)
+        #expect(other.tabs.map { $0.pending == nil } == [false, false, true])
+        again.nhap(try again.nut("mot.invalid"))
+        #expect(other.index == 0 && other.tabs.map { $0.pending == nil } == [true, false, true])
+        again.desktop.minimize(again.desktop.state.windows[0].id)
+        again.desktop.saveNow()
+        let last = try Ban(ban.store)
+        #expect(last.desktop.sleepingPages == 3 && find(BrowserView.self, in: last.desktop.view) == nil)
+        last.desktop.focus(last.desktop.state.windows[0].id)
+        let third = try #require(find(BrowserView.self, in: last.desktop.view))
+        #expect(last.desktop.sleepingPages == 0 && third.tabRefs == refs && third.index == 0)
+        for item in [last, again, ban] { item.dong() }
+        #expect(WebTab.liveCount == 0)
     }
 
     /// Trang mở ngay trên iPhone: hết bề ngang, xuống sát đáy, và vẫn vậy sau khi video thoát toàn màn hình.

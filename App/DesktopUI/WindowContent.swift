@@ -5,6 +5,8 @@ import UIKit
 @MainActor protocol WindowContent: UIView {
     var title: String { get }
     var contentRef: String? { get }
+    /// Địa chỉ mọi tab; `nil` khi chỉ có một.
+    var tabRefs: [String]? { get }
     var onChange: (() -> Void)? { get set }
     var onKeyboardTarget: ((KeyboardTarget?) -> Void)? { get set }
     var cursorStyle: CursorStyle { get }
@@ -25,6 +27,7 @@ extension WindowContent {
     var barHeight: CGFloat { 52.u }
     var lightsWidth: CGFloat { 92.u }
 
+    var tabRefs: [String]? { nil }
     var cursorStyle: CursorStyle { .arrow }
     func pointer(_ event: PointerEvent) { Session.desktop.native.handle(event, in: self) }
     func scroll(by delta: CGPoint, at point: CGPoint) { Session.desktop.native.scroll(by: delta, at: point, in: self) }

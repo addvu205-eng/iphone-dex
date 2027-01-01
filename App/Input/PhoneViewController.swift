@@ -85,6 +85,7 @@ final class PhoneViewController: UIViewController {
         }
         // iPhone và desktop dùng chung file: bên vừa được dùng lại phải đọc bản mới
         NotificationCenter.default.post(name: .documentsChanged, object: nil)
+        home.showSites()
         padArea.isHidden = !Session.isConnected
         home.view.isHidden = Session.isConnected
         setNeedsStatusBarAppearanceUpdate()

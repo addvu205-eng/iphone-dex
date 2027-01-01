@@ -162,6 +162,7 @@
 
   function begin(el, p, e) {
     press = { target: el, button: e.button, clicks: e.clicks }
+    found = false
     if (!el || near(el, ':disabled')) return
     // Trang chặn `pointerdown` thì trình duyệt thôi phát `mousedown`, nhưng vẫn đổi focus
     const allowed = fire(el, 'pointerdown', p, e) ? fire(el, 'mousedown', p, e) : true
@@ -542,6 +543,8 @@
 
   // iOS chỉ vẽ hai thứ này khi web view giữ bàn phím, nên tự vẽ. Lớp này đóng kín và không nhận chuột.
   let overlay = null, layer = null, drawn = '', visible = true
+  // Vùng chọn là chữ vừa tìm thấy: tô vàng cho dễ thấy
+  let found = false
 
   /** Bản sao vô hình của ô nhập, để đo vị trí từng chữ. */
   function mirror(field, measure) {
@@ -633,7 +636,7 @@
 
   function draw() {
     const { caret, ranges } = visible ? boxes() : { ranges: [] }
-    const next = JSON.stringify([caret, ranges])
+    const next = JSON.stringify([caret, ranges, found])
     if (next === drawn && (overlay?.isConnected || !caret && !ranges.length)) return
     drawn = next
     if (!caret && !ranges.length && !overlay) return
@@ -643,7 +646,7 @@
       Object.assign(el.style, { position: 'fixed', left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px', background: color })
       return el
     }
-    const marks = ranges.map(r => mark(r, '#0070f547'))
+    const marks = ranges.map(r => mark(r, found ? '#ffb80099' : '#0070f547'))
     if (caret) marks.push(mark([caret[0], caret[1], 2, caret[3]], '#0070f5'))
     stage().replaceChildren(...marks)
     if (caret) marks.at(-1).animate([{ opacity: 1 }, { opacity: 1, offset: 0.5 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: 1060, iterations: Infinity })
@@ -664,6 +667,35 @@
     if (!e.on) release()
     draw()
     return { doc, kind: kindOf(active()) }
+  }
+
+  // MARK: Tìm trong trang, logo
+
+  // shortcut: chỉ tìm trong khung chính, khi cần chữ trong khung nhúng thì đi từng khung như chuột
+  function find(e) {
+    const s = getSelection()
+    visible = true
+    active()?.blur()
+    // Gõ thêm chữ thì so lại từ chỗ đang đứng, không nhảy sang chỗ sau
+    if (!e.step && s.rangeCount) s.collapseToStart()
+    found = !!e.text && window.find(e.text, false, e.step < 0, true)
+    if (!found) s.removeAllRanges()
+    else if (s.rangeCount) {
+      const range = s.getRangeAt(0), r = range.getBoundingClientRect(), v = visualViewport
+      // Chừa phần trên cho thanh cố định của trang và ô tìm
+      if (r.top < 70 || r.bottom > v.height - 20 || r.left < 0 || r.right > v.width) {
+        range.startContainer.parentElement?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+      }
+    }
+    draw()
+    return { doc, found }
+  }
+
+  function icon() {
+    const size = l => parseInt(l.sizes?.value) || (/apple/i.test(l.rel) ? 180 : 0)
+    const links = [...document.querySelectorAll('link[rel~=icon i],link[rel^=apple-touch-icon i]')]
+      .filter(l => l.href.startsWith('https:') && !/svg/i.test(l.type) && !/\.svg\b/i.test(l.href))
+    return { icon: links.sort((a, b) => size(b) - size(a))[0]?.href ?? origin + '/apple-touch-icon.png' }
   }
 
   // MARK: Toàn màn hình
@@ -708,5 +740,5 @@
     return { ok: true }
   }
 
-  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen, viewport }
+  globalThis.dex = { pointer, wheel, edit, key, choose, show, fullscreen, viewport, find, icon }
 })()

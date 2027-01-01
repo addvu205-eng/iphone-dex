@@ -36,6 +36,8 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     private static let all = NSHashTable<WebTab>.weakObjects()
     static var liveCount: Int { all.allObjects.filter { !$0.isClosed }.count }
+    /// Cửa sổ đang thu nhỏ từ lần trước chưa dựng trang, nhưng mở ra là có nên phải tính trước.
+    static var isFull: Bool { liveCount + (Session.isConnected ? Session.desktop.sleepingPages : 0) >= DesktopLayout.maxWebPages }
     static let tooMany = "Đang mở \(DesktopLayout.maxWebPages) trang, là mức tối đa. Hãy đóng bớt một trang."
     /// Trang desktop thêm nhận dạng Safari và tên app để Google trả bản mới; khung chính `accounts.google.com` để `nil` giữ nguyên UA gốc (quyết định 15).
     static let desktopUserAgent =
@@ -44,12 +46,20 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
     private let isDesktop: Bool
 
     /// Cỡ trang: theo cỡ giao diện trên màn hình rời, theo bề ngang máy khi mở trên iPhone.
-    var viewport = PageScript.desktopViewport {
+    var viewport = PageScript.desktopViewport() {
         didSet {
             guard viewport != oldValue, isDesktop else { return }
             PageScript.addScripts(to: webView.configuration.userContentController, viewport: viewport)
             Task { _ = await call("viewport", ["content": viewport], in: nil) }
         }
+    }
+
+    /// Tab của lần trước, chọn tới mới tải để đỡ tốn bộ nhớ và mạng.
+    var pending: URL?
+    /// Địa chỉ để lần sau mở lại.
+    var address: URL? {
+        guard let url = webView.url ?? failure?.url ?? pending, ["http", "https"].contains(url.scheme) else { return nil }
+        return url
     }
 
     /// Lần tải do app gọi, gồm cả các chuyển hướng của nó.
@@ -82,7 +92,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     var title: String {
         if let title = webView.title, !title.isEmpty { return title }
-        return host ?? "Trang mới"
+        return host ?? address?.host() ?? "Trang mới"
     }
 
     func close() {
@@ -101,6 +111,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func load(_ request: URLRequest) {
         isAppLoad = true
+        pending = nil
         failure = nil
         applyUserAgent(for: request.url)
         webView.load(request)
@@ -185,7 +196,7 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
         for action: WKNavigationAction, windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        guard Self.liveCount < DesktopLayout.maxWebPages else {
+        guard !Self.isFull else {
             onNotice?(Self.tooMany)
             return nil
         }
@@ -482,6 +493,23 @@ final class WebTab: NSObject, WKNavigationDelegate, WKUIDelegate {
             if answer?["moved"] as? Bool == true { return }
         }
     }
+
+    // MARK: Tìm, logo
+
+    /// `step`: 0 vừa gõ, 1 chỗ sau, -1 chỗ trước. Chữ rỗng thì bỏ tô.
+    func find(_ text: String, step: Int, done: @escaping (Bool) -> Void = { _ in }) {
+        enqueue(.other { [weak self] in
+            guard let self else { return }
+            if let old = self.focus, old.frame != nil { _ = await self.call("show", ["on": false], in: old.frame) }
+            let answer = await self.call("find", ["text": text, "step": step], in: nil)
+            if let doc = answer?["doc"] as? String { self.focus = Spot(frame: nil, doc: doc) }
+            self.setTarget(nil, frame: nil)
+            done(answer?["found"] as? Bool == true)
+        })
+    }
+
+    /// Logo trang khai.
+    func icon() async -> String? { await call("icon", [:], in: nil)?["icon"] as? String }
 
     // MARK: Gõ
 
